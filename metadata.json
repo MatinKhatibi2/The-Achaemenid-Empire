@@ -1,0 +1,6 @@
+{
+  "name": "Cyrus the Great — The Gates of Babylon",
+  "description": "An atmospheric 3D historical action-stealth game set in 539 BC. Ride down the dry Euphrates, infiltrate the Ishtar Gate, defeat Regent Belshazzar, and proclaim the Cyrus Cylinder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
