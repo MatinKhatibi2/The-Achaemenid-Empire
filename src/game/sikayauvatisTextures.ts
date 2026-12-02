@@ -317,7 +317,7 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     bgCtx.restore();
     behistunRelief.needsUpdate = true;
   };
-  behImg.src = '/assets/aistudio/image_6dc5ddaa.png';
+  behImg.src = `${import.meta.env.BASE_URL}assets/aistudio/image_6dc5ddaa.png`;
 
   // 6. Carved Faravahar Stone Relief (from user's image_e143636e.png)
   const farCanvas = document.createElement('canvas');
@@ -344,7 +344,7 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     farCtx.restore();
     faravaharRelief.needsUpdate = true;
   };
-  farImg.src = '/assets/aistudio/image_e143636e.png';
+  farImg.src = `${import.meta.env.BASE_URL}assets/aistudio/image_e143636e.png`;
 
   // 7. Persepolis Lion & Bull Relief (from user's image_ae26d064.png)
   const lbCanvas = document.createElement('canvas');
@@ -369,7 +369,7 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     lbCtx.restore();
     lionBullRelief.needsUpdate = true;
   };
-  lbImg.src = '/assets/aistudio/image_ae26d064.png';
+  lbImg.src = `${import.meta.env.BASE_URL}assets/aistudio/image_ae26d064.png`;
 
   // 8. Susa Immortals Glazed Brick Frieze (from user's image_a5899449.png)
   const immCanvas = document.createElement('canvas');
@@ -392,7 +392,7 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     immCtx.restore();
     immortalFrieze.needsUpdate = true;
   };
-  immImg.src = '/assets/aistudio/image_a5899449.png';
+  immImg.src = `${import.meta.env.BASE_URL}assets/aistudio/image_a5899449.png`;
 
   // 9. Median & Persian Guards Relief (from user's image_1f27f08a.png)
   const mgCanvas = document.createElement('canvas');
@@ -417,7 +417,7 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     mgCtx.restore();
     medianGuardRelief.needsUpdate = true;
   };
-  mgImg.src = '/assets/aistudio/image_1f27f08a.png';
+  mgImg.src = `${import.meta.env.BASE_URL}assets/aistudio/image_1f27f08a.png`;
 
   // 10. Authentic Achaemenid Derafsh Shahbaz Flag (user's image_4a28b0f8.png)
   const flagCanvas = document.createElement('canvas');
@@ -439,7 +439,7 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     drawNoise(fgCtx, 1024, 1024, 800, () => 'rgba(0,0,0,0.08)', 0.25, 1, 4);
     persianFlag.needsUpdate = true;
   };
-  flagImg.src = '/assets/aistudio/image_4a28b0f8.png';
+  flagImg.src = `${import.meta.env.BASE_URL}assets/aistudio/image_4a28b0f8.png`;
 
   // 11. Gaumata Usurper Dark Obsidian & Deep Violet Banner
   const usurperBanner = reg(

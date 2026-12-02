@@ -1048,7 +1048,7 @@ export function createGameTextures(maxAniso: number): GameTextures {
   flagCanvas.height = 1024;
   const fg = flagCanvas.getContext('2d')!;
   drawAchaemenidStandard(fg, 1024, 1024);
-  const flagDataUrl = '/assets/aistudio/image_4a28b0f8.png';
+  const flagDataUrl = `${import.meta.env.BASE_URL}assets/aistudio/image_4a28b0f8.png`;
   const flag = reg(new THREE.CanvasTexture(flagCanvas));
   flag.colorSpace = THREE.SRGBColorSpace;
   flag.wrapS = THREE.ClampToEdgeWrapping;

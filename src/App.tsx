@@ -154,7 +154,7 @@ const AchaemenidEmblem: React.FC<{ className?: string }> = ({ className }) => {
       cachedFaravaharGoldUrl = url;
       setSrc(url);
     };
-    img.src = '/assets/aistudio/image_78f619ed.png';
+    img.src = `${import.meta.env.BASE_URL}assets/aistudio/image_78f619ed.png`;
     return () => {
       cancelled = true;
     };
@@ -1321,7 +1321,7 @@ export function App() {
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#090814]/88 p-5 overflow-y-auto">
           <div className="w-full max-w-2xl bg-[#100d1c]/96 border border-[#e3b84c]/60 p-6 sm:p-9 flex flex-col items-center text-center gap-4 my-auto">
             <img
-              src="/assets/aistudio/image_6dc5ddaa.png"
+              src={`${import.meta.env.BASE_URL}assets/aistudio/image_6dc5ddaa.png`}
               alt={ch2Str.victoryTitle}
               className="w-full max-w-lg max-h-44 object-cover border border-[#e3b84c]/55"
               style={{ filter: 'contrast(1.08) saturate(1.06)' }}
