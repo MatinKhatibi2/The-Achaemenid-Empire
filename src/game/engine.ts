@@ -372,13 +372,13 @@ export class BabylonGameEngine {
     this.readySpearRig.rotation.set(0.14, 0.16, 0.12);
     this.camera.add(this.readySpearRig);
 
-    // Pooled Ground Blood Splatter Decals (strictly flat on ground beneath wounded/fallen enemies — never floating in air!)
-    const bloodGeo = new THREE.PlaneGeometry(1.45, 1.45);
-    for (let i = 0; i < 72; i++) {
+    // Pooled Ground Blood Splatter Decals (subtle, grounded stains beneath fallen enemies)
+    const bloodGeo = new THREE.PlaneGeometry(0.85, 0.85);
+    for (let i = 0; i < 48; i++) {
       const mat = new THREE.MeshBasicMaterial({
         map: this.textures.scorchDecal,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.62,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -2,
@@ -960,15 +960,15 @@ export class BabylonGameEngine {
         // Silent Backstab Instant Kill with arterial blood spray & wound!
         this.player.stealthKills++;
         this.addWoundToGuard(g, true);
-        g.bleedTimer = 3.2;
+        g.bleedTimer = 2.0;
         this.killGuard(g, true);
         this.audio.playStealthKill();
         this.showCallout(str.callouts.stealthKill, 2.0);
         this.showHitMarker('stealth');
         this.hitstopTimer = 0.055;
         this.shakeIntensity = Math.max(this.shakeIntensity, 0.25);
-        this.spawnBloodSpray(m.position.x, 1.38, m.position.z, fx, fz, 26);
-        this.stampBloodPool(m.position.x, m.position.z, 1.25);
+        this.spawnBloodSpray(m.position.x, 1.38, m.position.z, fx, fz, 18);
+        this.stampBloodPool(m.position.x, m.position.z, 0.82);
         continue;
       }
 
@@ -985,13 +985,13 @@ export class BabylonGameEngine {
         continue;
       }
 
-      // Direct melee damage — visible slash wound, directional blood spray & ground splatter!
+      // Direct melee damage — visible slash wound & restrained blood spray
       const isCrit = g.isBoss && (g.guardBrokenTimer > 0 || fromBehind);
       const dmg = isCrit ? 2.4 : 1.15;
       g.hp -= dmg;
       g.flashTimer = 0.16;
       g.staggerTimer = g.isBoss ? 0.12 : 0.28;
-      g.bleedTimer = Math.max(g.bleedTimer, isCrit ? 5.5 : 4.0);
+      g.bleedTimer = Math.max(g.bleedTimer, isCrit ? 2.8 : 2.0);
       this.addWoundToGuard(g, fromBehind);
       if (!g.alerted) this.alertGuardArea(g);
 
@@ -1002,12 +1002,11 @@ export class BabylonGameEngine {
       this.showHitMarker(isCrit ? 'crit' : 'hit');
       this.hitstopTimer = isCrit ? 0.048 : 0.024;
       this.shakeIntensity = Math.max(this.shakeIntensity, isCrit ? 0.24 : 0.14);
-      this.spawnBloodSpray(m.position.x, 1.32, m.position.z, fx, fz, isCrit ? 28 : 18);
-      this.stampBloodPool(m.position.x + fx * 0.35, m.position.z + fz * 0.35, isCrit ? 0.95 : 0.72);
+      this.spawnBloodSpray(m.position.x, 1.32, m.position.z, fx, fz, isCrit ? 18 : 11);
 
       if (g.hp <= 0) {
         this.killGuard(g, false);
-        this.stampBloodPool(m.position.x, m.position.z, g.isBoss ? 1.6 : 1.25);
+        this.stampBloodPool(m.position.x, m.position.z, g.isBoss ? 1.05 : 0.78);
       }
     }
 
@@ -1179,7 +1178,7 @@ export class BabylonGameEngine {
               this.hitstopTimer = 0.045;
             }
             this.shakeIntensity = Math.max(this.shakeIntensity, 0.18);
-            g.bleedTimer = Math.max(g.bleedTimer, 4.5);
+            g.bleedTimer = Math.max(g.bleedTimer, 2.2);
             this.addWoundToGuard(g, false);
             this.spawnBloodSpray(
               sp.mesh.position.x,
@@ -1187,14 +1186,13 @@ export class BabylonGameEngine {
               sp.mesh.position.z,
               _dir.x,
               _dir.z,
-              isHeadshot ? 26 : 18,
+              isHeadshot ? 18 : 12,
             );
-            this.stampBloodPool(m.position.x, m.position.z, 0.8);
           }
 
           if (g.hp <= 0) {
             this.killGuard(g, !g.alerted);
-            this.stampBloodPool(m.position.x, m.position.z, g.isBoss ? 1.6 : 1.25);
+            this.stampBloodPool(m.position.x, m.position.z, g.isBoss ? 1.05 : 0.78);
           }
           // Spear drops near struck enemy as battlefield debris (non-recoverable)
           sp.active = false;
@@ -1361,14 +1359,14 @@ export class BabylonGameEngine {
       this.updateHitFlash(h, g.flashTimer);
     }
 
-    // Active bleeding droplets from wounded or freshly fallen enemies
+    // Subtle bleeding droplets from wounded or freshly fallen enemies
     if (g.bleedTimer > 0) {
       g.bleedTimer = Math.max(0, g.bleedTimer - dt);
       g.bleedTick -= dt;
       if (g.bleedTick <= 0) {
-        g.bleedTick = g.dead > 0 ? 0.34 : 0.22;
+        g.bleedTick = g.dead > 0 ? 0.45 : 0.32;
         const dropY = g.dead > 0 ? 0.25 : 1.15;
-        this.spawnBurst(m.position.x, dropY, m.position.z, g.dead > 0 ? 3 : 4, 0x9c0a0c, 1.35);
+        this.spawnBurst(m.position.x, dropY, m.position.z, 2, 0x9c0a0c, 1.15);
       }
     }
 
@@ -1676,7 +1674,7 @@ export class BabylonGameEngine {
       if (ally.human.hpBarGroup) ally.human.hpBarGroup.visible = false;
       this.audio.playFleshHit(false);
       this.showCallout(STRINGS[this.language].callouts.allyFallen, 2.2);
-      this.stampBloodPool(ally.human.group.position.x, ally.human.group.position.z, 1.15);
+      this.stampBloodPool(ally.human.group.position.x, ally.human.group.position.z, 0.72);
       this.emitHud();
     }
   }
