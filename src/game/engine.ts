@@ -51,6 +51,9 @@ interface GuardEntity {
   windupMax: number;
   flashTimer: number;
   staggerTimer: number;
+  bleedTimer: number;
+  bleedTick: number;
+  woundCount: number;
   // Boss-specific state
   bossPhase: 1 | 2 | 3;
   guarding: boolean;
@@ -195,8 +198,10 @@ export class BabylonGameEngine {
   private aliveAllySlots: boolean[] = [true, true, true, true, true, true];
   private allyBannerCloth: THREE.Mesh | null = null;
   private spears: SpearProjectile[] = [];
-  private slashDecals: THREE.Mesh[] = [];
-  private slashDecalCursor = 0;
+  private bloodDecals: THREE.Mesh[] = [];
+  private bloodDecalCursor = 0;
+  private woundGeo: THREE.BoxGeometry;
+  private woundMat: THREE.MeshStandardMaterial;
 
   // Pooled 3D particle system (zero GC!)
   private readonly maxParticles = 180;
@@ -367,24 +372,33 @@ export class BabylonGameEngine {
     this.readySpearRig.rotation.set(0.14, 0.16, 0.12);
     this.camera.add(this.readySpearRig);
 
-    // Pooled Persistent Sword Slash Decals (up to 72 lasting battle marks!)
-    const decalGeo = new THREE.PlaneGeometry(1.15, 0.28);
+    // Pooled Ground Blood Splatter Decals (strictly flat on ground beneath wounded/fallen enemies — never floating in air!)
+    const bloodGeo = new THREE.PlaneGeometry(1.45, 1.45);
     for (let i = 0; i < 72; i++) {
       const mat = new THREE.MeshBasicMaterial({
-        map: this.textures.slashDecal,
+        map: this.textures.scorchDecal,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
-        side: THREE.DoubleSide,
       });
-      const m = new THREE.Mesh(decalGeo, mat);
+      const m = new THREE.Mesh(bloodGeo, mat);
+      m.rotation.x = -PI / 2;
       m.visible = false;
       this.scene.add(m);
-      this.slashDecals.push(m);
+      this.bloodDecals.push(m);
     }
+
+    // Shared 3D Crimson Wound Slash Geometry & Material attached directly to struck enemy torsos
+    this.woundGeo = new THREE.BoxGeometry(0.36, 0.055, 0.035);
+    this.woundMat = new THREE.MeshStandardMaterial({
+      color: 0x6e0608,
+      emissive: 0x2a0203,
+      roughness: 0.28,
+      metalness: 0.08,
+    });
 
     // Pooled 3D Spark / Ember / Dust / Chain Particle Cloud
     this.particlePositions = new Float32Array(this.maxParticles * 3);
@@ -664,7 +678,7 @@ export class BabylonGameEngine {
     this.spears.forEach((s) => this.scene.remove(s.mesh));
     this.spears = [];
 
-    this.slashDecals.forEach((d) => {
+    this.bloodDecals.forEach((d) => {
       d.visible = false;
     });
 
@@ -740,7 +754,7 @@ export class BabylonGameEngine {
     this.spears.forEach((s) => this.scene.remove(s.mesh));
     this.spears = [];
 
-    this.slashDecals.forEach((d) => {
+    this.bloodDecals.forEach((d) => {
       d.visible = false;
     });
 
@@ -808,6 +822,9 @@ export class BabylonGameEngine {
       windupMax: 0.6,
       flashTimer: 0,
       staggerTimer: 0,
+      bleedTimer: 0,
+      bleedTick: 0,
+      woundCount: 0,
       bossPhase: 1,
       guarding: isBoss,
       guardBrokenTimer: 0,
@@ -940,16 +957,18 @@ export class BabylonGameEngine {
       const fromBehind = guardFacingX * -dx + guardFacingZ * -dz < 0;
 
       if (!g.alerted && fromBehind && !g.isBoss) {
-        // Silent Backstab Instant Kill!
+        // Silent Backstab Instant Kill with arterial blood spray & wound!
         this.player.stealthKills++;
+        this.addWoundToGuard(g, true);
+        g.bleedTimer = 3.2;
         this.killGuard(g, true);
         this.audio.playStealthKill();
         this.showCallout(str.callouts.stealthKill, 2.0);
         this.showHitMarker('stealth');
         this.hitstopTimer = 0.055;
         this.shakeIntensity = Math.max(this.shakeIntensity, 0.25);
-        this.spawnBurst(m.position.x, 1.4, m.position.z, 22, 0xffd26a, 4.5);
-        this.stampGroundMark(m.position.x, m.position.z);
+        this.spawnBloodSpray(m.position.x, 1.38, m.position.z, fx, fz, 26);
+        this.stampBloodPool(m.position.x, m.position.z, 1.25);
         continue;
       }
 
@@ -966,12 +985,14 @@ export class BabylonGameEngine {
         continue;
       }
 
-      // Direct melee damage
+      // Direct melee damage — visible slash wound, directional blood spray & ground splatter!
       const isCrit = g.isBoss && (g.guardBrokenTimer > 0 || fromBehind);
       const dmg = isCrit ? 2.4 : 1.15;
       g.hp -= dmg;
       g.flashTimer = 0.16;
       g.staggerTimer = g.isBoss ? 0.12 : 0.28;
+      g.bleedTimer = Math.max(g.bleedTimer, isCrit ? 5.5 : 4.0);
+      this.addWoundToGuard(g, fromBehind);
       if (!g.alerted) this.alertGuardArea(g);
 
       m.position.x += fx * (g.isBoss ? 0.35 : 0.8);
@@ -981,55 +1002,82 @@ export class BabylonGameEngine {
       this.showHitMarker(isCrit ? 'crit' : 'hit');
       this.hitstopTimer = isCrit ? 0.048 : 0.024;
       this.shakeIntensity = Math.max(this.shakeIntensity, isCrit ? 0.24 : 0.14);
-      this.spawnBurst(m.position.x, 1.35, m.position.z, isCrit ? 20 : 12, isCrit ? 0xffc852 : 0xd63628, 4.2);
+      this.spawnBloodSpray(m.position.x, 1.32, m.position.z, fx, fz, isCrit ? 28 : 18);
+      this.stampBloodPool(m.position.x + fx * 0.35, m.position.z + fz * 0.35, isCrit ? 0.95 : 0.72);
 
       if (g.hp <= 0) {
         this.killGuard(g, false);
-        this.stampGroundMark(m.position.x, m.position.z);
+        this.stampBloodPool(m.position.x, m.position.z, g.isBoss ? 1.6 : 1.25);
       }
     }
 
-    // Persistent Sword Slash Decal on Walls, Pillars & Floors ("جای شمشیر بمونه")
+    // Metallic stone sparks only when clipping a wall/pillar — never stamp floating slash marks in air!
     if (!struckEnemy) {
       _raycaster.setFromCamera(_ndcCenter, this.camera);
-      _raycaster.far = 3.6;
+      _raycaster.far = 3.2;
       const hits = _raycaster.intersectObjects(this.world.surfaceTargets, false);
       if (hits.length > 0) {
         const hit = hits[0];
-        this.stampSwordSlash(hit.point, hit.face?.normal, hit.object);
         this.audio.playSteelClash(false);
-        this.shakeIntensity = Math.max(this.shakeIntensity, 0.09);
-        this.spawnBurst(hit.point.x, hit.point.y, hit.point.z, 14, 0xffd97d, 4.8);
+        this.shakeIntensity = Math.max(this.shakeIntensity, 0.08);
+        this.spawnBurst(hit.point.x, hit.point.y, hit.point.z, 12, 0xffd97d, 4.4);
       }
     }
   }
 
-  private stampSwordSlash(point: THREE.Vector3, localNormal: THREE.Vector3 | undefined, obj: THREE.Object3D): void {
-    const decal = this.slashDecals[this.slashDecalCursor];
-    this.slashDecalCursor = (this.slashDecalCursor + 1) % this.slashDecals.length;
-
-    if (localNormal) {
-      _v1.copy(localNormal).transformDirection(obj.matrixWorld).normalize();
-    } else {
-      _v1.set(0, 1, 0);
-    }
-
-    decal.position.copy(point).addScaledVector(_v1, 0.028);
-    _v2.copy(decal.position).add(_v1);
-    decal.lookAt(_v2);
-    // Angle matching left-to-right or right-to-left sword cut!
-    const slashTilt = this.player.comboStep === 0 ? -0.45 : 0.45;
-    decal.rotateZ(slashTilt + rnd(-0.15, 0.15));
-    decal.scale.set(rnd(0.9, 1.25), rnd(0.85, 1.2), 1);
-    decal.visible = true;
+  private addWoundToGuard(g: GuardEntity, fromBehind: boolean): void {
+    if (g.woundCount >= 3) return;
+    g.woundCount++;
+    const wound = new THREE.Mesh(this.woundGeo, this.woundMat);
+    const zSide = fromBehind ? -0.19 : 0.19;
+    const yOff = 0.28 + (g.woundCount - 2) * 0.11 + rnd(-0.04, 0.04);
+    const xOff = rnd(-0.08, 0.08);
+    wound.position.set(xOff, yOff, zSide);
+    const slashTilt = this.player.comboStep === 0 ? -0.52 : 0.52;
+    wound.rotation.z = slashTilt + rnd(-0.18, 0.18);
+    if (g.isBoss) wound.scale.setScalar(1.28);
+    g.human.torso.add(wound);
   }
 
-  private stampGroundMark(x: number, z: number): void {
-    const decal = this.slashDecals[this.slashDecalCursor];
-    this.slashDecalCursor = (this.slashDecalCursor + 1) % this.slashDecals.length;
-    decal.position.set(x, 0.035, z);
+  private spawnBloodSpray(
+    x: number,
+    y: number,
+    z: number,
+    dirX: number,
+    dirZ: number,
+    count: number,
+  ): void {
+    // Sideways sweep perpendicular to blade cut for dramatic realistic arterial spray
+    const sweep = this.player.comboStep === 0 ? 1 : -1;
+    const perpX = -dirZ * sweep;
+    const perpZ = dirX * sweep;
+    let spawned = 0;
+    for (let i = 0; i < this.maxParticles && spawned < count; i++) {
+      const p = this.particles[i];
+      if (p.life > 0) continue;
+      const hex = spawned % 3 === 0 ? 0xc41414 : spawned % 3 === 1 ? 0x8c080a : 0x5c0406;
+      _colorTmp.setHex(hex);
+      p.pos.set(x + rnd(-0.18, 0.18), y + rnd(-0.22, 0.22), z + rnd(-0.18, 0.18));
+      const spd = rnd(2.2, 5.4);
+      p.vel.set(
+        (dirX * 0.65 + perpX * rnd(0.25, 0.85) + rnd(-0.35, 0.35)) * spd,
+        rnd(0.5, 2.4),
+        (dirZ * 0.65 + perpZ * rnd(0.25, 0.85) + rnd(-0.35, 0.35)) * spd,
+      );
+      p.maxLife = rnd(0.35, 0.72);
+      p.life = p.maxLife;
+      p.color.copy(_colorTmp);
+      spawned++;
+    }
+  }
+
+  private stampBloodPool(x: number, z: number, scale = 1.0): void {
+    const decal = this.bloodDecals[this.bloodDecalCursor];
+    this.bloodDecalCursor = (this.bloodDecalCursor + 1) % this.bloodDecals.length;
+    decal.position.set(x + rnd(-0.18, 0.18), 0.028, z + rnd(-0.18, 0.18));
     decal.rotation.set(-PI / 2, 0, rnd(0, TAU));
-    decal.scale.set(1.3, 2.2, 1);
+    const s = scale * rnd(0.85, 1.2);
+    decal.scale.set(s, s, 1);
     decal.visible = true;
   }
 
@@ -1059,7 +1107,7 @@ export class BabylonGameEngine {
       active: true,
       stuck: false,
       stuckTimer: 0,
-      recoverable: true,
+      recoverable: false,
       fromPlayer: true,
     });
 
@@ -1080,18 +1128,7 @@ export class BabylonGameEngine {
 
       if (sp.stuck) {
         sp.stuckTimer += dt;
-        // Player can walk near stuck spears to recover them!
-        if (sp.recoverable && this.player.spears < this.player.maxSpears) {
-          const dx = this.player.x - sp.mesh.position.x;
-          const dz = this.player.z - sp.mesh.position.z;
-          if (dx * dx + dz * dz < 4.4 && sp.mesh.position.y < 3.2) {
-            sp.recoverable = false;
-            sp.mesh.visible = false;
-            this.player.spears = Math.min(this.player.maxSpears, this.player.spears + 1);
-            this.showCallout(str.callouts.spearRecovered, 1.2);
-            this.emitHud();
-          }
-        }
+        // Thrown spears are NOT recoverable — spears recharge only upon reaching checkpoints.
         continue;
       }
 
@@ -1142,21 +1179,24 @@ export class BabylonGameEngine {
               this.hitstopTimer = 0.045;
             }
             this.shakeIntensity = Math.max(this.shakeIntensity, 0.18);
-            this.spawnBurst(
+            g.bleedTimer = Math.max(g.bleedTimer, 4.5);
+            this.addWoundToGuard(g, false);
+            this.spawnBloodSpray(
               sp.mesh.position.x,
               sp.mesh.position.y,
               sp.mesh.position.z,
-              isHeadshot ? 24 : 15,
-              isHeadshot ? 0xffd86b : 0xd93a2b,
-              5.0,
+              _dir.x,
+              _dir.z,
+              isHeadshot ? 26 : 18,
             );
+            this.stampBloodPool(m.position.x, m.position.z, 0.8);
           }
 
           if (g.hp <= 0) {
             this.killGuard(g, !g.alerted);
-            this.stampGroundMark(m.position.x, m.position.z);
+            this.stampBloodPool(m.position.x, m.position.z, g.isBoss ? 1.6 : 1.25);
           }
-          // Spear falls to ground near struck enemy so it can be recovered
+          // Spear drops near struck enemy as battlefield debris (non-recoverable)
           sp.active = false;
           sp.stuck = true;
           sp.mesh.position.y = 0.14;
@@ -1319,6 +1359,17 @@ export class BabylonGameEngine {
     if (g.flashTimer > 0) {
       g.flashTimer = Math.max(0, g.flashTimer - dt);
       this.updateHitFlash(h, g.flashTimer);
+    }
+
+    // Active bleeding droplets from wounded or freshly fallen enemies
+    if (g.bleedTimer > 0) {
+      g.bleedTimer = Math.max(0, g.bleedTimer - dt);
+      g.bleedTick -= dt;
+      if (g.bleedTick <= 0) {
+        g.bleedTick = g.dead > 0 ? 0.34 : 0.22;
+        const dropY = g.dead > 0 ? 0.25 : 1.15;
+        this.spawnBurst(m.position.x, dropY, m.position.z, g.dead > 0 ? 3 : 4, 0x9c0a0c, 1.35);
+      }
     }
 
     if (g.dead > 0) {
@@ -1625,7 +1676,7 @@ export class BabylonGameEngine {
       if (ally.human.hpBarGroup) ally.human.hpBarGroup.visible = false;
       this.audio.playFleshHit(false);
       this.showCallout(STRINGS[this.language].callouts.allyFallen, 2.2);
-      this.stampGroundMark(ally.human.group.position.x, ally.human.group.position.z);
+      this.stampBloodPool(ally.human.group.position.x, ally.human.group.position.z, 1.15);
       this.emitHud();
     }
   }
@@ -1746,17 +1797,7 @@ export class BabylonGameEngine {
     const p = this.player;
     p.attackCd = Math.max(0, p.attackCd - dt);
     p.spearCd = Math.max(0, p.spearCd - dt);
-
-    // Passive spear restock from Immortals if down to 0 or 1 spear
-    if (p.spears < 2) {
-      p.spearRegenTimer += dt;
-      if (p.spearRegenTimer >= 7.5) {
-        p.spearRegenTimer = 0;
-        p.spears++;
-      }
-    } else {
-      p.spearRegenTimer = 0;
-    }
+    p.spearRegenTimer = 0;
 
     const mounted = p.z > -149;
     const sneaking = !mounted && !!(this.sneakToggled || this.keys.ControlLeft || this.keys.ControlRight);
@@ -1863,9 +1904,9 @@ export class BabylonGameEngine {
       -0.56 - sw * 0.14,
     );
 
-    // Dynamic glowing slash arc
+    // Brief subtle blade glint only during the fastest peak of the swing (never lingers in air)
     const arcMat = this.slashArc.material as THREE.MeshBasicMaterial;
-    arcMat.opacity = sw > 0.25 ? Math.sin(((sw - 0.25) / 0.75) * PI) * 0.65 : 0;
+    arcMat.opacity = sw > 0.42 ? Math.sin(((sw - 0.42) / 0.58) * PI) * 0.32 : 0;
     this.slashArc.rotation.z = swDir * (-0.6 + (1 - sw) * 1.4);
 
     // Off-hand ready spear visibility & throw animation

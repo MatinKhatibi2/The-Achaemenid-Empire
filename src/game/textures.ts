@@ -1122,20 +1122,57 @@ export function createGameTextures(maxAniso: number): GameTextures {
     ),
   );
 
-  // 12. Battle fall scorch / crimson ground stain
+  // 12. Crimson battle blood splatter pool & splash droplets (stamped flat on ground under wounded/fallen foes)
   const scorchDecal = reg(
     makeCanvasTex(
-      128,
-      128,
+      256,
+      256,
       (g, w, h) => {
-        const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w * 0.48);
-        r.addColorStop(0, 'rgba(58, 12, 10, 0.72)');
-        r.addColorStop(0.55, 'rgba(42, 10, 8, 0.38)');
-        r.addColorStop(1, 'rgba(30, 8, 6, 0)');
-        g.fillStyle = r;
-        g.fillRect(0, 0, w, h);
+        g.clearRect(0, 0, w, h);
+        const cx = w / 2;
+        const cy = h / 2;
+
+        // Irregular organic central arterial blood pool (layered overlapping lobes)
+        const baseGrad = g.createRadialGradient(cx, cy, 6, cx, cy, w * 0.34);
+        baseGrad.addColorStop(0, 'rgba(72, 4, 6, 0.94)');
+        baseGrad.addColorStop(0.55, 'rgba(116, 10, 12, 0.82)');
+        baseGrad.addColorStop(0.85, 'rgba(92, 8, 10, 0.42)');
+        baseGrad.addColorStop(1, 'rgba(60, 4, 6, 0)');
+        g.fillStyle = baseGrad;
+        g.beginPath();
+        g.arc(cx, cy, w * 0.34, 0, TAU);
+        g.fill();
+
+        // Organic radial splash lobes
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU + (i % 2) * 0.22;
+          const dist = w * (0.14 + (i % 3) * 0.055);
+          const rx = w * (0.09 + (i % 4) * 0.025);
+          const ry = w * (0.065 + ((i + 1) % 3) * 0.02);
+          const lx = cx + Math.cos(a) * dist;
+          const ly = cy + Math.sin(a) * dist;
+          const lg = g.createRadialGradient(lx, ly, 2, lx, ly, rx);
+          lg.addColorStop(0, 'rgba(96, 6, 8, 0.88)');
+          lg.addColorStop(0.7, 'rgba(124, 12, 14, 0.56)');
+          lg.addColorStop(1, 'rgba(80, 6, 8, 0)');
+          g.fillStyle = lg;
+          g.beginPath();
+          g.ellipse(lx, ly, rx, ry, a, 0, TAU);
+          g.fill();
+        }
+
+        // Scattered outer crimson splash droplets
+        for (let i = 0; i < 22; i++) {
+          const a = (i * 2.39996) % TAU;
+          const dist = w * (0.28 + ((i * 37) % 19) * 0.0095);
+          const r = 2.5 + (i % 5) * 1.4;
+          g.fillStyle = i % 3 === 0 ? 'rgba(138, 14, 16, 0.82)' : 'rgba(86, 6, 8, 0.78)';
+          g.beginPath();
+          g.ellipse(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, r * 1.35, r * 0.8, a, 0, TAU);
+          g.fill();
+        }
       },
-      { repeat: false, maxAniso: 1 },
+      { repeat: false, maxAniso: 2 },
     ),
   );
 
