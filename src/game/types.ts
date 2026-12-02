@@ -27,6 +27,7 @@ export interface HudState {
   torchesExtinguished?: number;
   torchesTotal?: number;
   inShadow?: boolean;
+  lockedTarget?: boolean;
   alliesAlive: number;
   alliesTotal: number;
   kills: number;

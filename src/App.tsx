@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { EmpireMapCanvas } from './components/EmpireMapCanvas';
+import { GameGuideModal } from './components/GameGuideModal';
 import { BabylonGameEngine } from './game/engine';
 import { STRINGS } from './game/i18n';
 import { SikayauvatisGameEngine } from './game/sikayauvatisEngine';
@@ -256,6 +257,13 @@ const SoundIcon: React.FC<{ muted: boolean }> = ({ muted }) => (
   </svg>
 );
 
+const GuideBookIcon: React.FC = () => (
+  <svg viewBox="0 0 20 20" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7">
+    <path d="M3 4.5 C5.5 3.6 8 3.8 10 5 C12 3.8 14.5 3.6 17 4.5 V15.5 C14.5 14.6 12 14.8 10 16 C8 14.8 5.5 14.6 3 15.5 Z" />
+    <path d="M10 5 V16" />
+  </svg>
+);
+
 type ActiveEngine = BabylonGameEngine | SikayauvatisGameEngine;
 
 export function App() {
@@ -271,6 +279,7 @@ export function App() {
   const [flagUrl, setFlagUrl] = useState<string>('');
   const [cuneiformUrl, setCuneiformUrl] = useState<string>('');
   const [isTouch, setIsTouch] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
 
   // Touch joystick tracking
   const joyRef = useRef<HTMLDivElement | null>(null);
@@ -327,6 +336,7 @@ export function App() {
   }, []);
 
   const handleEnterChapter1 = useCallback(() => {
+    setShowGuide(false);
     if (activeChapter === 1) {
       engineRef.current?.startCampaign(0, false);
     } else {
@@ -337,6 +347,7 @@ export function App() {
 
   const handleEnterChapter2 = useCallback(() => {
     if (!ch2Unlocked) return;
+    setShowGuide(false);
     if (activeChapter === 2) {
       engineRef.current?.startCampaign(0, false);
     } else {
@@ -565,19 +576,21 @@ export function App() {
                 />
               </div>
               <span className="text-[10px] tracking-wider text-[#e8d49b] min-w-[50px] text-right">
-                {hud.alerted
-                  ? str.hud.alerted
-                  : isCh2
-                    ? hud.inShadow
-                      ? ch2Str.hud.inShadow
-                      : ch2Str.hud.lit
-                    : hud.mounted
-                      ? str.hud.mounted
-                      : hud.sneaking
-                        ? str.hud.crouched
-                        : hud.sprinting
-                          ? str.hud.sprint
-                          : ''}
+                {isCh2 && hud.lockedTarget
+                  ? ch2Str.hud.locked
+                  : hud.alerted
+                    ? str.hud.alerted
+                    : isCh2
+                      ? hud.inShadow
+                        ? ch2Str.hud.inShadow
+                        : ch2Str.hud.lit
+                      : hud.mounted
+                        ? str.hud.mounted
+                        : hud.sneaking
+                          ? str.hud.crouched
+                          : hud.sprinting
+                            ? str.hud.sprint
+                            : ''}
               </span>
             </div>
 
@@ -689,11 +702,19 @@ export function App() {
 
           {/* Minimal Center Aim Crosshair & Hitmarker */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+            {isCh2 && hud.lockedTarget && (
+              <svg viewBox="0 0 36 36" className="w-9 h-9 absolute" fill="none" stroke="#ffd86b" strokeWidth="1.6">
+                <path d="M9 4 H4 V9" />
+                <path d="M27 4 H32 V9" />
+                <path d="M9 32 H4 V27" />
+                <path d="M27 32 H32 V27" />
+              </svg>
+            )}
             <div
               className="w-1.5 h-1.5 rotate-45 border border-[#f5da8b]/85 bg-[#f5da8b]/45"
               style={{
                 transform: hud.hitMarker !== 'none' ? 'rotate(45deg) scale(1.6)' : 'rotate(45deg)',
-                borderColor: hitColor,
+                borderColor: isCh2 && hud.lockedTarget && hud.hitMarker === 'none' ? '#ffe078' : hitColor,
                 transition: 'transform 100ms ease-out',
               }}
             />
@@ -758,6 +779,22 @@ export function App() {
                       className="w-14 h-14 rounded-full border border-[#f5c75d] bg-[#2a1a0d]/90 text-[#ffe088] flex items-center justify-center"
                     >
                       <FlameIcon />
+                    </button>
+                  )}
+                  {isCh2 && (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        (engineRef.current as SikayauvatisGameEngine | null)?.toggleTargetLock();
+                      }}
+                      className={`w-14 h-14 rounded-full border border-[#e8c76a]/80 text-xs ${
+                        isFa ? 'font-persian' : 'font-display'
+                      } ${
+                        hud.lockedTarget ? 'bg-[#e8c76a] text-[#140e04] font-bold' : 'bg-[#080d22]/80 text-[#f2d98d]'
+                      }`}
+                    >
+                      {ch2Str.hud.lockBtn}
                     </button>
                   )}
                   <button
@@ -1092,12 +1129,22 @@ export function App() {
                 </button>
               </div>
             </div>
+            {/* Dedicated Game Guide Button (cleanly replaces raw bottom controls hint) */}
+            <div className="mt-2 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowGuide(true)}
+                className={`inline-flex items-center gap-2.5 px-6 py-2.5 bg-[#080e24]/88 border border-[#e3b84c]/55 hover:border-[#f8de8b] hover:bg-[#121c42] text-[#f5da8b] text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                  isFa ? 'font-persian font-semibold' : 'font-display tracking-[0.14em] font-semibold'
+                }`}
+              >
+                <GuideBookIcon />
+                <span>{menuStr.gameGuideBtn}</span>
+              </button>
+            </div>
           </div>
 
-          {/* Single Flat Control-Hint Line */}
-          <div className="text-center text-xs sm:text-sm text-[#d9ca9f]/90 tracking-wide shrink-0">
-            {str.controlsHint}
-          </div>
+          <div className="h-2 shrink-0" />
         </div>
       )}
 
@@ -1168,6 +1215,16 @@ export function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setShowGuide(true)}
+                className={`w-full py-2.5 bg-[#0f183b] border border-[#d9b252]/40 text-[#f2d98d] text-sm inline-flex items-center justify-center gap-2 ${
+                  isFa ? 'font-persian' : 'tracking-wider'
+                } hover:bg-[#192859] cursor-pointer`}
+              >
+                <GuideBookIcon />
+                <span>{menuStr.gameGuideBtn}</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleReturnToTitle}
                 className={`w-full py-2.5 bg-transparent border border-[#d9b252]/30 text-[#cfc094] text-sm ${
                   isFa ? 'font-persian' : 'tracking-wider'
@@ -1178,6 +1235,15 @@ export function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {showGuide && (
+        <GameGuideModal
+          language={language}
+          onClose={() => setShowGuide(false)}
+          onLanguageSwitch={handleLanguageSwitch}
+          cuneiformUrl={cuneiformUrl}
+        />
       )}
 
       {/* ==================================================================== */}

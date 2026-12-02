@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
   html,
   body,
   #root {
@@ -15,6 +19,42 @@
     user-select: none;
     -webkit-user-select: none;
     font-family: "Cormorant Garamond", Georgia, serif;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(227, 184, 76, 0.52) #060b1c;
+    }
+  }
+
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: #060b1c;
+    border-inline-start: 1px solid rgba(227, 184, 76, 0.16);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(227, 184, 76, 0.58), rgba(182, 134, 42, 0.48));
+    border: 1px solid rgba(248, 222, 139, 0.28);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(248, 222, 139, 0.82), rgba(214, 162, 58, 0.72));
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: #060b1c;
   }
 }
 

@@ -16,6 +16,7 @@ export interface EmpireMenuStrings {
   chapter2Locked: string;
   chapter2LockedHint: string;
   skipIntro: string;
+  gameGuideBtn: string;
 }
 
 export interface SikayauvatisStrings {
@@ -51,6 +52,8 @@ export interface SikayauvatisStrings {
     extinguishPrompt: string;
     blocking: string;
     torchesOut: string;
+    locked: string;
+    lockBtn: string;
   };
   nobles: [string, string, string, string, string, string];
   callouts: {
@@ -63,6 +66,8 @@ export interface SikayauvatisStrings {
     spearRecovered: string;
     checkpoint: string;
     smokeVanish: string;
+    targetLocked: string;
+    targetUnlocked: string;
   };
   introCaptions: Array<[number, string, number]>;
   narration: {
@@ -95,6 +100,7 @@ export const EMPIRE_MENU: Record<Language, EmpireMenuStrings> = {
     chapter2Locked: 'Locked',
     chapter2LockedHint: 'Conquer Babylon in Chapter I to unlock',
     skipIntro: 'Skip Prologue',
+    gameGuideBtn: 'Game Guide & Controls',
   },
   fa: {
     empireTitle: 'شاهنشاهی هخامنشی',
@@ -112,6 +118,7 @@ export const EMPIRE_MENU: Record<Language, EmpireMenuStrings> = {
     chapter2Locked: 'قفل',
     chapter2LockedHint: 'پس از فتح بابل در فصل اول باز می‌شود',
     skipIntro: 'رد کردن مقدمه',
+    gameGuideBtn: 'راهنمای بازی و کنترل‌ها',
   },
 };
 
@@ -120,7 +127,7 @@ export const SIKAYAUVATIS_STRINGS: Record<Language, SikayauvatisStrings> = {
     titleMain: 'DARIUS THE GREAT',
     titleSub: 'Fortress of Sikayauvatiš',
     controlsHint:
-      'WASD Move · Shift Sprint · C Stealth · LMB/Space Sword · Hold RMB Shield · Q Bow · F Spear · E Douse Torch · Esc Pause',
+      'WASD Move · Shift Sprint · C Stealth · Tab/R/MMB Lock-On (Wolf-Circle) · LMB/Space Sword · Hold RMB Shield · Q Bow · F Spear · E Douse Torch · Esc Pause',
     restartFullBtn: 'Restart Chapter from Beginning',
     deadTitle: 'Fallen in the Zagros Night',
     deadSub: 'The usurper still sits upon the throne of Cyrus.',
@@ -157,6 +164,8 @@ export const SIKAYAUVATIS_STRINGS: Record<Language, SikayauvatisStrings> = {
       extinguishPrompt: '[E] Extinguish Torch',
       blocking: 'GUARDING',
       torchesOut: 'TORCHES DOUSED',
+      locked: 'LOCKED',
+      lockBtn: 'LOCK',
     },
     nobles: ['Otanes', 'Gobryas', 'Hydarnes', 'Intaphrenes', 'Megabyzus', 'Ardumanish'],
     callouts: {
@@ -169,6 +178,8 @@ export const SIKAYAUVATIS_STRINGS: Record<Language, SikayauvatisStrings> = {
       spearRecovered: 'SPEAR RECOVERED',
       checkpoint: 'CHECKPOINT REACHED',
       smokeVanish: 'GAUMATA VANISHED IN SMOKE',
+      targetLocked: 'TARGET LOCKED — CIRCLE WITH A / D',
+      targetUnlocked: 'LOCK RELEASED',
     },
     introCaptions: [
       [
@@ -236,7 +247,7 @@ export const SIKAYAUVATIS_STRINGS: Record<Language, SikayauvatisStrings> = {
     titleMain: 'داریوش بزرگ',
     titleSub: 'دژ سیکَیَووَتیش',
     controlsHint:
-      'WASD حرکت · Shift دویدن · C مخفی‌کاری · کلیک چپ/Space شمشیر · نگه‌داشتن کلیک راست سپر · Q کمان · F نیزه · E خاموش کردن مشعل · Esc مکث',
+      'WASD حرکت · Shift دویدن · C مخفی‌کاری · Tab/R/کلیک وسط قفل هدف (چرخش گرگی) · کلیک چپ/Space شمشیر · نگه‌داشتن کلیک راست سپر · Q کمان · F نیزه · E مشعل · Esc مکث',
     restartFullBtn: 'آغاز دوباره از ابتدای مرحله',
     deadTitle: 'سقوط در شب زاگرس',
     deadSub: 'غاصب هنوز بر تخت کوروش نشسته است.',
@@ -273,6 +284,8 @@ export const SIKAYAUVATIS_STRINGS: Record<Language, SikayauvatisStrings> = {
       extinguishPrompt: '[E] خاموش کردن مشعل',
       blocking: 'سپر بالا',
       torchesOut: 'مشعل خاموش‌شده',
+      locked: 'قفل هدف',
+      lockBtn: 'قفل',
     },
     nobles: ['اُتانه', 'گئوبروو', 'ویدَرنَه', 'ویندفرنه', 'بغه‌بوخش', 'اردومنش'],
     callouts: {
@@ -285,6 +298,8 @@ export const SIKAYAUVATIS_STRINGS: Record<Language, SikayauvatisStrings> = {
       spearRecovered: 'نیزه برداشته شد',
       checkpoint: 'ایستگاه ذخیره ثبت شد',
       smokeVanish: 'گئومات در دود ناپدید شد',
+      targetLocked: 'قفل هدف فعال — با A و D دور هدف بچرخید',
+      targetUnlocked: 'قفل هدف آزاد شد',
     },
     introCaptions: [
       [

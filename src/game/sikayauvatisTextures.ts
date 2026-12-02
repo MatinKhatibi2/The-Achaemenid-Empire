@@ -21,7 +21,7 @@ export interface SikayauvatisTextures {
   shieldFace: THREE.CanvasTexture;
   glow: THREE.CanvasTexture;
   smokePuff: THREE.CanvasTexture;
-  slashDecal: THREE.CanvasTexture;
+  bloodDecal: THREE.CanvasTexture;
   contactShadow: THREE.CanvasTexture;
   cuneiformDataUrl: string;
   dispose: () => void;
@@ -568,35 +568,55 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     ),
   );
 
-  // 15. Sword Slash Decal
-  const slashDecal = reg(
+  // 15. Crimson battle blood splatter pool & splash droplets (stamped flat on floor when foes fall)
+  const bloodDecal = reg(
     makeCanvasTex(
       256,
-      64,
+      256,
       (g, w, h) => {
         g.clearRect(0, 0, w, h);
-        const halo = g.createLinearGradient(0, 0, w, 0);
-        halo.addColorStop(0, 'rgba(232,190,110,0)');
-        halo.addColorStop(0.5, 'rgba(245,212,140,0.62)');
-        halo.addColorStop(1, 'rgba(232,190,110,0)');
-        g.fillStyle = halo;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        // Irregular organic central arterial blood pool
+        const baseGrad = g.createRadialGradient(cx, cy, 6, cx, cy, w * 0.34);
+        baseGrad.addColorStop(0, 'rgba(72, 4, 6, 0.94)');
+        baseGrad.addColorStop(0.55, 'rgba(116, 10, 12, 0.82)');
+        baseGrad.addColorStop(0.85, 'rgba(92, 8, 10, 0.42)');
+        baseGrad.addColorStop(1, 'rgba(60, 4, 6, 0)');
+        g.fillStyle = baseGrad;
         g.beginPath();
-        g.moveTo(8, h / 2);
-        g.quadraticCurveTo(w / 2, h * 0.14, w - 8, h / 2);
-        g.quadraticCurveTo(w / 2, h * 0.86, 8, h / 2);
+        g.arc(cx, cy, w * 0.34, 0, TAU);
         g.fill();
 
-        const core = g.createLinearGradient(0, 0, w, 0);
-        core.addColorStop(0, 'rgba(12,8,6,0)');
-        core.addColorStop(0.2, 'rgba(12,8,6,0.92)');
-        core.addColorStop(0.8, 'rgba(12,8,6,0.92)');
-        core.addColorStop(1, 'rgba(12,8,6,0)');
-        g.fillStyle = core;
-        g.beginPath();
-        g.moveTo(18, h / 2);
-        g.quadraticCurveTo(w / 2, h * 0.34, w - 18, h / 2);
-        g.quadraticCurveTo(w / 2, h * 0.66, 18, h / 2);
-        g.fill();
+        // Organic radial splash lobes
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU + (i % 2) * 0.22;
+          const dist = w * (0.14 + (i % 3) * 0.055);
+          const rx = w * (0.09 + (i % 4) * 0.025);
+          const ry = w * (0.065 + ((i + 1) % 3) * 0.02);
+          const lx = cx + Math.cos(a) * dist;
+          const ly = cy + Math.sin(a) * dist;
+          const lg = g.createRadialGradient(lx, ly, 2, lx, ly, rx);
+          lg.addColorStop(0, 'rgba(96, 6, 8, 0.88)');
+          lg.addColorStop(0.7, 'rgba(124, 12, 14, 0.56)');
+          lg.addColorStop(1, 'rgba(80, 6, 8, 0)');
+          g.fillStyle = lg;
+          g.beginPath();
+          g.ellipse(lx, ly, rx, ry, a, 0, TAU);
+          g.fill();
+        }
+
+        // Scattered outer crimson splash droplets
+        for (let i = 0; i < 22; i++) {
+          const a = (i * 2.39996) % TAU;
+          const dist = w * (0.28 + ((i * 37) % 19) * 0.0095);
+          const r = 2.5 + (i % 5) * 1.4;
+          g.fillStyle = i % 3 === 0 ? 'rgba(138, 14, 16, 0.82)' : 'rgba(86, 6, 8, 0.78)';
+          g.beginPath();
+          g.ellipse(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, r * 1.35, r * 0.8, a, 0, TAU);
+          g.fill();
+        }
       },
       { repeat: false, maxAniso: 2 },
     ),
@@ -643,7 +663,7 @@ export function createSikayauvatisTextures(maxAniso: number): SikayauvatisTextur
     shieldFace,
     glow,
     smokePuff,
-    slashDecal,
+    bloodDecal,
     contactShadow,
     cuneiformDataUrl,
     dispose: () => {

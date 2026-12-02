@@ -63,6 +63,9 @@ interface GuardEntity {
   hitT: number;
   deadT: number;
   walkPhase: number;
+  bleedTimer: number;
+  bleedTick: number;
+  woundCount: number;
 }
 
 interface BossGaumataEntity {
@@ -87,6 +90,9 @@ interface BossGaumataEntity {
   walkPhase: number;
   reinforcementsSpawned: boolean;
   phase3Announced: boolean;
+  bleedTimer: number;
+  bleedTick: number;
+  woundCount: number;
 }
 
 interface PlayerProjectile {
@@ -115,6 +121,11 @@ interface PooledParticle {
   gravity: number;
   growRate: number;
 }
+
+type LockTarget =
+  | { kind: 'guard'; guard: GuardEntity }
+  | { kind: 'boss' }
+  | { kind: 'point'; x: number; y: number; z: number };
 
 const CHECKPOINTS: Array<{ x: number; z: number; obj: number }> = [
   { x: 0, z: 2, obj: 0 }, // 0: Zagros Mountain Approach
@@ -156,8 +167,17 @@ export class SikayauvatisGameEngine {
   private boss!: BossGaumataEntity;
   private playerProjectiles: PlayerProjectile[] = [];
   private enemyProjectiles: EnemyProjectile[] = [];
-  private slashDecals: THREE.Mesh[] = [];
+  private bloodDecals: THREE.Mesh[] = [];
+  private bloodDecalIdx = 0;
+  private bloodDecalGeo: THREE.PlaneGeometry;
+  private bloodDecalMat: THREE.MeshBasicMaterial;
+  private woundGeo: THREE.BoxGeometry;
+  private woundMat: THREE.MeshStandardMaterial;
+  private particleGeo: THREE.BoxGeometry;
   private particlePool: PooledParticle[] = [];
+  private lockTarget: LockTarget | null = null;
+  private lockGroundRing: THREE.Mesh;
+  private lockCenterMarker: THREE.Mesh;
 
   // Persistent alive slots across checkpoint retries (resets to all 6 only on full restart/title)
   private aliveNobleSlots: number[] = [0, 1, 2, 3, 4, 5];
@@ -329,11 +349,39 @@ export class SikayauvatisGameEngine {
     this.camera.add(this.weaponRoot);
     this.weaponRoot.visible = false;
 
+    // Pre-allocate pooled floor blood stains (strictly flat on ground/balcony — zero floating midair marks!)
+    this.bloodDecalGeo = new THREE.PlaneGeometry(0.85, 0.85);
+    this.bloodDecalMat = new THREE.MeshBasicMaterial({
+      map: this.textures.bloodDecal,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    for (let i = 0; i < 48; i++) {
+      const m = new THREE.Mesh(this.bloodDecalGeo, this.bloodDecalMat);
+      m.rotation.x = -Math.PI / 2;
+      m.visible = false;
+      this.scene.add(m);
+      this.bloodDecals.push(m);
+    }
+
+    // Shared 3D crimson torso wound geometry & material attached directly to struck enemy bodies
+    this.woundGeo = new THREE.BoxGeometry(0.36, 0.055, 0.035);
+    this.woundMat = new THREE.MeshStandardMaterial({
+      color: 0x6e0608,
+      emissive: 0x2a0203,
+      roughness: 0.28,
+      metalness: 0.08,
+    });
+
     // Pre-allocate particle pool (zero runtime allocations!)
-    const pGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
-    for (let i = 0; i < 64; i++) {
+    this.particleGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+    for (let i = 0; i < 96; i++) {
       const m = new THREE.Mesh(
-        pGeo,
+        this.particleGeo,
         new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9 }),
       );
       m.visible = false;
@@ -347,6 +395,36 @@ export class SikayauvatisGameEngine {
         growRate: 0,
       });
     }
+
+    // Diegetic 3D Target Lock-On indicators (Wolf-Circling orbital focus ring & diamond reticle)
+    this.lockGroundRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 0.84, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0xf4c752,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    this.lockGroundRing.rotation.x = -Math.PI / 2;
+    this.lockGroundRing.visible = false;
+    this.scene.add(this.lockGroundRing);
+
+    this.lockCenterMarker = new THREE.Mesh(
+      new THREE.RingGeometry(0.14, 0.21, 4),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe48a,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.lockCenterMarker.renderOrder = 20;
+    this.lockCenterMarker.visible = false;
+    this.scene.add(this.lockCenterMarker);
 
     this.bindEvents();
     this.emitHud();
@@ -518,7 +596,7 @@ export class SikayauvatisGameEngine {
   }
 
   public addTouchLook(dx: number, dy: number): void {
-    if (this.mode !== 'play') return;
+    if (this.mode !== 'play' || this.lockTarget) return;
     this.yaw -= dx * 0.0042;
     this.pitch = clamp(this.pitch - dy * 0.0036, -1.15, 1.15);
   }
@@ -564,6 +642,152 @@ export class SikayauvatisGameEngine {
     }
   }
 
+  public toggleTargetLock(): void {
+    if (this.mode !== 'play') return;
+    if (this.lockTarget) {
+      this.clearTargetLock(true);
+      return;
+    }
+
+    const str = SIKAYAUVATIS_STRINGS[this.language];
+    const fwdX = -Math.sin(this.yaw);
+    const fwdZ = -Math.cos(this.yaw);
+
+    // Priority 1: Lock onto visible Boss Gaumata or closest guard in front of Darius
+    let bestTarget: LockTarget | null = null;
+    let bestScore = Infinity;
+
+    if (this.boss.alive && this.boss.active && !this.boss.smokeHidden) {
+      const dx = this.boss.x - this.px;
+      const dz = this.boss.z - this.pz;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.5 && dist < 28) {
+        const dot = (dx * fwdX + dz * fwdZ) / dist;
+        if (dot > 0.42) {
+          bestScore = dist * (1.28 - dot);
+          bestTarget = { kind: 'boss' };
+        }
+      }
+    }
+
+    for (const g of this.guards) {
+      if (!g.alive) continue;
+      const dx = g.x - this.px;
+      const dz = g.z - this.pz;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.5 || dist > 26) continue;
+      const dot = (dx * fwdX + dz * fwdZ) / dist;
+      if (dot < 0.48) continue;
+      const score = dist * (1.28 - dot) + (g.elevated ? 4.0 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        bestTarget = { kind: 'guard', guard: g };
+      }
+    }
+
+    // Priority 2: Lock onto the focal ground/world point aimed at by the player
+    if (!bestTarget) {
+      this.camera.getWorldDirection(this._tmpDir);
+      let dist = 7.2;
+      if (this._tmpDir.y < -0.06) {
+        dist = clamp(-this.py / this._tmpDir.y, 2.5, 16);
+      }
+      const rawX = this.px + this._tmpDir.x * dist;
+      const rawZ = clamp(this.pz + this._tmpDir.z * dist, -402, 4);
+      const bound = getFortressCorridorBound(rawZ) - 0.85;
+      bestTarget = {
+        kind: 'point',
+        x: clamp(rawX, -bound, bound),
+        y: 1.08,
+        z: rawZ,
+      };
+    }
+
+    this.lockTarget = bestTarget;
+    this.showCallout(str.callouts.targetLocked);
+    this.emitHud();
+  }
+
+  private clearTargetLock(announce = false): void {
+    const hadLock = this.lockTarget !== null;
+    this.lockTarget = null;
+    this.lockGroundRing.visible = false;
+    this.lockCenterMarker.visible = false;
+    if (hadLock && announce) {
+      this.showCallout(SIKAYAUVATIS_STRINGS[this.language].callouts.targetUnlocked);
+    }
+    if (hadLock) {
+      this.emitHud();
+    }
+  }
+
+  private getLockFocusPosition(): {
+    x: number;
+    y: number;
+    z: number;
+    floorY: number;
+    radiusScale: number;
+    minDist: number;
+  } | null {
+    if (!this.lockTarget) return null;
+
+    if (this.lockTarget.kind === 'boss') {
+      if (!this.boss.alive || !this.boss.active || this.boss.smokeHidden) {
+        this.clearTargetLock(false);
+        return null;
+      }
+      const dist = Math.hypot(this.boss.x - this.px, this.boss.z - this.pz);
+      if (dist > 34) {
+        this.clearTargetLock(false);
+        return null;
+      }
+      return {
+        x: this.boss.x,
+        y: 1.58,
+        z: this.boss.z,
+        floorY: 0,
+        radiusScale: 1.48,
+        minDist: 2.65,
+      };
+    }
+
+    if (this.lockTarget.kind === 'guard') {
+      const g = this.lockTarget.guard;
+      if (!g.alive) {
+        this.clearTargetLock(false);
+        return null;
+      }
+      const dist = Math.hypot(g.x - this.px, g.z - this.pz);
+      if (dist > 32) {
+        this.clearTargetLock(false);
+        return null;
+      }
+      return {
+        x: g.x,
+        y: g.y + 1.28,
+        z: g.z,
+        floorY: g.y,
+        radiusScale: 1.0,
+        minDist: g.elevated ? 1.8 : 2.05,
+      };
+    }
+
+    const p = this.lockTarget;
+    const dist = Math.hypot(p.x - this.px, p.z - this.pz);
+    if (dist > 30) {
+      this.clearTargetLock(false);
+      return null;
+    }
+    return {
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      floorY: 0,
+      radiusScale: 0.92,
+      minDist: 1.45,
+    };
+  }
+
   private resetAtmosphereNight(): void {
     this.scene.background = new THREE.Color(0x090e1d);
     this.scene.fog = new THREE.FogExp2(0x090e1d, 0.012);
@@ -596,8 +820,15 @@ export class SikayauvatisGameEngine {
     this.playerProjectiles = [];
     for (const p of this.enemyProjectiles) this.scene.remove(p.mesh);
     this.enemyProjectiles = [];
-    for (const d of this.slashDecals) this.scene.remove(d);
-    this.slashDecals = [];
+    for (const d of this.bloodDecals) d.visible = false;
+    this.bloodDecalIdx = 0;
+    for (const p of this.particlePool) {
+      p.life = 0;
+      p.mesh.visible = false;
+    }
+    this.lockTarget = null;
+    this.lockGroundRing.visible = false;
+    this.lockCenterMarker.visible = false;
   }
 
   private spawnNobles(): void {
@@ -669,6 +900,9 @@ export class SikayauvatisGameEngine {
         hitT: 0,
         deadT: 0,
         walkPhase: Math.random() * TAU,
+        bleedTimer: 0,
+        bleedTick: 0,
+        woundCount: 0,
       });
     };
 
@@ -725,6 +959,9 @@ export class SikayauvatisGameEngine {
       walkPhase: 0,
       reinforcementsSpawned: false,
       phase3Announced: false,
+      bleedTimer: 0,
+      bleedTick: 0,
+      woundCount: 0,
     };
   }
 
@@ -804,9 +1041,12 @@ export class SikayauvatisGameEngine {
         this.setHitMarker('hit');
       }
       g.hitT = 0.22;
-      this.spawnBurst(g.x, g.y + 1.35, g.z, 9, isStealth ? 0xffe078 : 0xc9352b, 4.2);
-      this.addSlashDecal(g.x - fwdX * 0.25, g.y + 1.35, g.z - fwdZ * 0.25);
-      if (g.hp <= 0) this.killGuard(g);
+      g.bleedTimer = Math.max(g.bleedTimer, 2.2);
+      if (g.woundCount < 3) {
+        this.addWoundToRig(g.rig, g.woundCount++, false, isStealth);
+      }
+      this.spawnBloodSpray(g.x, g.y + 1.32, g.z, fwdX, fwdZ, isStealth ? 16 : 12);
+      if (g.hp <= 0) this.killGuard(g, isStealth);
       hitAny = true;
     }
 
@@ -817,8 +1057,7 @@ export class SikayauvatisGameEngine {
       const dist = Math.hypot(dx, dz);
       const dot = (dx * fwdX + dz * fwdZ) / Math.max(0.001, dist);
       if (dist <= 4.1 && dot >= 0.32) {
-        this.damageBoss(2.2, false);
-        this.addSlashDecal(this.boss.x - fwdX * 0.35, 1.5, this.boss.z - fwdZ * 0.35);
+        this.damageBoss(2.2, false, fwdX, fwdZ);
         hitAny = true;
       }
     }
@@ -890,12 +1129,14 @@ export class SikayauvatisGameEngine {
     this.emitHud();
   }
 
-  private killGuard(g: GuardEntity): void {
+  private killGuard(g: GuardEntity, isStealth = false): void {
     g.alive = false;
     g.state = 'dead';
     g.deadT = 0;
+    g.bleedTimer = Math.max(g.bleedTimer, 1.6);
     this.kills++;
     if (g.rig.hpBarBg) g.rig.hpBarBg.visible = false;
+    this.stampBloodPool(g.x, g.z, g.y, isStealth ? 0.82 : 0.78);
     // Only archers drop 1 recoverable arrow (no free arrows from ground guards)
     if (g.role === 'archer' && this.arrows < this.maxArrows) {
       this.arrows = Math.min(this.maxArrows, this.arrows + 1);
@@ -906,13 +1147,21 @@ export class SikayauvatisGameEngine {
     this.emitHud();
   }
 
-  private damageBoss(amount: number, crit: boolean): void {
+  private damageBoss(amount: number, crit: boolean, hitDirX = 0, hitDirZ = -1): void {
     if (!this.boss.alive || this.boss.smokeHidden) return;
     this.boss.hp = Math.max(0, this.boss.hp - amount);
     this.boss.hitT = 0.22;
-    this.audio.playFleshHit(crit);
-    this.setHitMarker(crit ? 'crit' : 'hit');
-    this.spawnBurst(this.boss.x, 1.6, this.boss.z, 12, crit ? 0xffa93b : 0xb3384a, 4.6);
+    this.boss.bleedTimer = Math.max(this.boss.bleedTimer, crit ? 2.8 : 2.0);
+    if (amount >= 1.0) {
+      if (this.boss.woundCount < 3) {
+        this.addWoundToRig(this.boss.rig, this.boss.woundCount++, true, false);
+      }
+      this.audio.playFleshHit(crit);
+      this.setHitMarker(crit ? 'crit' : 'hit');
+      this.spawnBloodSpray(this.boss.x, crit ? 2.05 : 1.62, this.boss.z, hitDirX, hitDirZ, crit ? 18 : 13);
+    } else {
+      this.spawnBloodSpray(this.boss.x, 1.55, this.boss.z, hitDirX, hitDirZ, 5);
+    }
 
     const ratio = this.boss.hp / this.boss.maxHp;
     const str = SIKAYAUVATIS_STRINGS[this.language];
@@ -975,6 +1224,9 @@ export class SikayauvatisGameEngine {
         hitT: 0,
         deadT: 0,
         walkPhase: 0,
+        bleedTimer: 0,
+        bleedTick: 0,
+        woundCount: 0,
       });
     }
   }
@@ -997,7 +1249,10 @@ export class SikayauvatisGameEngine {
     this.boss.rig.root.visible = true;
     this.boss.state = 'dead';
     this.boss.deadT = 0;
+    this.boss.bleedTimer = 2.4;
     this.bossTelegraph = '';
+    this.clearTargetLock(false);
+    this.stampBloodPool(this.boss.x, this.boss.z, 0, 1.05);
     // Clear remaining enemy projectiles & surviving guards in sanctum
     for (const ep of this.enemyProjectiles) this.scene.remove(ep.mesh);
     this.enemyProjectiles = [];
@@ -1078,6 +1333,7 @@ export class SikayauvatisGameEngine {
     if (this.hp <= 0) {
       this.mode = 'dead';
       this.blocking = false;
+      this.clearTargetLock(false);
       this.weaponRoot.visible = false;
       this.exitPointerLock();
     }
@@ -1157,29 +1413,82 @@ export class SikayauvatisGameEngine {
     }
   }
 
-  private addSlashDecal(x: number, y: number, z: number): void {
-    const m = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.15, 0.28),
-      new THREE.MeshBasicMaterial({
-        map: this.textures.slashDecal,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    m.position.set(x, y, z);
-    m.lookAt(this.px, this.py, this.pz);
-    m.rotateZ((Math.random() - 0.5) * 1.2);
-    this.scene.add(m);
-    this.slashDecals.push(m);
-    if (this.slashDecals.length > 26) {
-      const old = this.slashDecals.shift();
-      if (old) {
-        this.scene.remove(old);
-        old.geometry.dispose();
-        (old.material as THREE.Material).dispose();
-      }
+  private spawnBloodSpray(x: number, y: number, z: number, dirX: number, dirZ: number, count: number): void {
+    const dirLen = Math.hypot(dirX, dirZ);
+    const nx = dirLen > 0.001 ? dirX / dirLen : 0;
+    const nz = dirLen > 0.001 ? dirZ / dirLen : -1;
+    const shades = [0xc41414, 0x96090c, 0x620406];
+    let spawned = 0;
+    for (const p of this.particlePool) {
+      if (p.life > 0) continue;
+      p.mesh.position.set(
+        x + (Math.random() - 0.5) * 0.24,
+        y + (Math.random() - 0.5) * 0.24,
+        z + (Math.random() - 0.5) * 0.24,
+      );
+      const spread = (Math.random() - 0.5) * 1.45;
+      const cs = Math.cos(spread);
+      const sn = Math.sin(spread);
+      const vx = nx * cs - nz * sn;
+      const vz = nx * sn + nz * cs;
+      const sp = 1.8 + Math.random() * 3.4;
+      p.vel.set(vx * sp, 1.1 + Math.random() * 2.5, vz * sp);
+      p.life = 0.28 + Math.random() * 0.24;
+      p.maxLife = p.life;
+      p.gravity = 11.4;
+      p.growRate = 0;
+      p.mesh.scale.setScalar(0.5 + Math.random() * 0.34);
+      const mat = p.mesh.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(shades[spawned % shades.length]);
+      mat.opacity = 0.94;
+      p.mesh.visible = true;
+      spawned++;
+      if (spawned >= count) break;
     }
+  }
+
+  private spawnBleedDrops(x: number, y: number, z: number, count = 2): void {
+    const shades = [0x9e0b0e, 0x680507];
+    let spawned = 0;
+    for (const p of this.particlePool) {
+      if (p.life > 0) continue;
+      p.mesh.position.set(x + (Math.random() - 0.5) * 0.26, y, z + (Math.random() - 0.5) * 0.26);
+      p.vel.set((Math.random() - 0.5) * 0.75, 0.35 + Math.random() * 0.65, (Math.random() - 0.5) * 0.75);
+      p.life = 0.34 + Math.random() * 0.16;
+      p.maxLife = p.life;
+      p.gravity = 10.6;
+      p.growRate = 0;
+      p.mesh.scale.setScalar(0.42 + Math.random() * 0.2);
+      const mat = p.mesh.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(shades[spawned % shades.length]);
+      mat.opacity = 0.88;
+      p.mesh.visible = true;
+      spawned++;
+      if (spawned >= count) break;
+    }
+  }
+
+  private addWoundToRig(rig: ArticulatedUnitRig, slot: number, isBoss: boolean, fromBehind: boolean): void {
+    const wound = new THREE.Mesh(this.woundGeo, this.woundMat);
+    const s = isBoss ? 1.32 : 1.0;
+    wound.scale.set(s, s, 1);
+    if (isBoss) {
+      wound.position.set((slot - 1) * 0.11, 1.56 + (slot % 3) * 0.16, fromBehind ? -0.33 : 0.275);
+    } else {
+      wound.position.set((slot - 1) * 0.08, 1.24 + (slot % 3) * 0.13, fromBehind ? -0.205 : 0.205);
+    }
+    wound.rotation.z = (slot % 2 === 0 ? 1 : -1) * (0.34 + slot * 0.14);
+    rig.body.add(wound);
+  }
+
+  private stampBloodPool(x: number, z: number, floorY = 0, scale = 0.85): void {
+    const m = this.bloodDecals[this.bloodDecalIdx];
+    this.bloodDecalIdx = (this.bloodDecalIdx + 1) % this.bloodDecals.length;
+    m.position.set(x + (Math.random() - 0.5) * 0.18, floorY + 0.028, z + (Math.random() - 0.5) * 0.18);
+    m.rotation.z = Math.random() * TAU;
+    const jitter = 0.88 + Math.random() * 0.26;
+    m.scale.setScalar(scale * jitter);
+    m.visible = true;
   }
 
   private showCaption(text: string, ms: number): void {
@@ -1292,7 +1601,12 @@ export class SikayauvatisGameEngine {
       moveF -= this.touchJoyY;
     }
 
-    const wantSprint = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSprint) && moveF > 0.1 && !this.blocking;
+    const preFocus = this.getLockFocusPosition();
+    const len = Math.hypot(moveF, moveR);
+    const wantSprint =
+      (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSprint) &&
+      (preFocus ? len > 0.1 : moveF > 0.1) &&
+      !this.blocking;
     this.sprinting = wantSprint && this.stamina > 6 && !this.sneaking;
     if (this.sprinting) {
       this.stamina = Math.max(0, this.stamina - 24 * dt);
@@ -1303,17 +1617,30 @@ export class SikayauvatisGameEngine {
     }
 
     const speed = this.blocking ? 4.1 : this.sneaking ? 4.3 : this.sprinting ? 10.6 : 7.0;
-    const len = Math.hypot(moveF, moveR);
     if (len > 0.01) {
       moveF /= len;
       moveR /= len;
-      const fwdX = -Math.sin(this.yaw);
-      const fwdZ = -Math.cos(this.yaw);
-      const rightX = Math.cos(this.yaw);
-      const rightZ = -Math.sin(this.yaw);
-      const nx = this.px + (fwdX * moveF + rightX * moveR) * speed * dt;
-      const nz = this.pz + (fwdZ * moveF + rightZ * moveR) * speed * dt;
-      this.movePlayerWithCollision(nx, nz);
+      if (preFocus) {
+        // Wolf-Circling (Orbital Circle-Strafing): maintain true circular arc around locked focal point
+        const rx = this.px - preFocus.x;
+        const rz = this.pz - preFocus.z;
+        const curR = Math.max(0.45, Math.hypot(rx, rz));
+        const theta = Math.atan2(rx, rz);
+        const orbitSpeed = speed * 1.05;
+        const nextTheta = theta + (moveR * orbitSpeed * dt) / Math.max(1.4, curR);
+        const nextR = clamp(curR - moveF * speed * 0.94 * dt, preFocus.minDist, 26);
+        const nx = preFocus.x + Math.sin(nextTheta) * nextR;
+        const nz = preFocus.z + Math.cos(nextTheta) * nextR;
+        this.movePlayerWithCollision(nx, nz);
+      } else {
+        const fwdX = -Math.sin(this.yaw);
+        const fwdZ = -Math.cos(this.yaw);
+        const rightX = Math.cos(this.yaw);
+        const rightZ = -Math.sin(this.yaw);
+        const nx = this.px + (fwdX * moveF + rightX * moveR) * speed * dt;
+        const nz = this.pz + (fwdZ * moveF + rightZ * moveR) * speed * dt;
+        this.movePlayerWithCollision(nx, nz);
+      }
 
       this.walkBob += dt * (this.sprinting ? 13.5 : this.sneaking ? 6.5 : 9.5);
       this.stepTimer -= dt;
@@ -1409,6 +1736,36 @@ export class SikayauvatisGameEngine {
       this.bowRig.position.set(-0.18, -0.16, -0.52 + recoil);
     }
 
+    // Smooth camera lock-on tracking & diegetic 3D focal visuals
+    const postFocus = this.getLockFocusPosition();
+    if (postFocus) {
+      const dx = postFocus.x - this.px;
+      const dz = postFocus.z - this.pz;
+      const dy = postFocus.y - this.py;
+      const horiz = Math.max(0.001, Math.hypot(dx, dz));
+      const targetYaw = Math.atan2(-dx, -dz);
+      const targetPitch = clamp(Math.atan2(dy, horiz), -0.95, 0.95);
+      const dYaw = ((targetYaw - this.yaw + Math.PI * 3) % TAU) - Math.PI;
+      const follow = 1 - Math.exp(-18 * dt);
+      this.yaw += dYaw * follow;
+      this.pitch += (targetPitch - this.pitch) * follow;
+
+      const pulse = 1 + Math.sin(this.elapsed * 6.5) * 0.08;
+      this.lockGroundRing.visible = true;
+      this.lockGroundRing.position.set(postFocus.x, postFocus.floorY + 0.04, postFocus.z);
+      this.lockGroundRing.rotation.z = this.elapsed * 1.4;
+      this.lockGroundRing.scale.setScalar(postFocus.radiusScale * pulse);
+
+      this.lockCenterMarker.visible = true;
+      this.lockCenterMarker.position.set(postFocus.x, postFocus.y, postFocus.z);
+      this.lockCenterMarker.lookAt(this.px, this.py, this.pz);
+      this.lockCenterMarker.rotateZ(this.elapsed * 2.2);
+      this.lockCenterMarker.scale.setScalar(pulse);
+    } else {
+      this.lockGroundRing.visible = false;
+      this.lockCenterMarker.visible = false;
+    }
+
     // Apply camera position + micro screen shake
     let sx = 0;
     let sy = 0;
@@ -1455,7 +1812,24 @@ export class SikayauvatisGameEngine {
           g.rig.body.rotation.x = -g.deadT * (Math.PI / 2);
           g.rig.body.position.y = -g.deadT * 0.42;
         }
+        if (g.bleedTimer > 0) {
+          g.bleedTimer = Math.max(0, g.bleedTimer - dt);
+          g.bleedTick -= dt;
+          if (g.bleedTick <= 0) {
+            g.bleedTick = 0.42;
+            this.spawnBleedDrops(g.x, g.y + 0.34, g.z, 2);
+          }
+        }
         continue;
+      }
+
+      if (g.bleedTimer > 0) {
+        g.bleedTimer = Math.max(0, g.bleedTimer - dt);
+        g.bleedTick -= dt;
+        if (g.bleedTick <= 0) {
+          g.bleedTick = 0.36;
+          this.spawnBleedDrops(g.x, g.y + 1.24, g.z, 2);
+        }
       }
 
       if (g.hitT > 0) {
@@ -1608,11 +1982,13 @@ export class SikayauvatisGameEngine {
     if (!n.alive) return;
     n.hp -= amount;
     n.hitT = 0.2;
+    this.spawnBloodSpray(n.x, 1.28, n.z, 0, 1, 7);
     if (n.hp <= 0) {
       n.alive = false;
       n.rig.root.rotation.x = -Math.PI / 2;
       n.rig.root.position.y = 0.28;
       if (n.rig.hpBarBg) n.rig.hpBarBg.visible = false;
+      this.stampBloodPool(n.x, n.z, 0, 0.72);
       this.aliveNobleSlots = this.aliveNobleSlots.filter((s) => s !== n.slot);
       const str = SIKAYAUVATIS_STRINGS[this.language];
       const name = str.nobles[n.nameIndex] ?? 'Noble';
@@ -1741,6 +2117,15 @@ export class SikayauvatisGameEngine {
       b.hitT = Math.max(0, b.hitT - dt);
       for (const m of b.rig.hitMaterials) {
         m.emissive.setHex(b.hitT > 0 ? 0x823018 : 0x000000);
+      }
+    }
+
+    if (b.bleedTimer > 0 && !b.smokeHidden) {
+      b.bleedTimer = Math.max(0, b.bleedTimer - dt);
+      b.bleedTick -= dt;
+      if (b.bleedTick <= 0) {
+        b.bleedTick = 0.34;
+        this.spawnBleedDrops(b.x, 1.58, b.z, 2);
       }
     }
 
@@ -1878,18 +2263,6 @@ export class SikayauvatisGameEngine {
       p.life -= dt;
 
       if (p.stuck) {
-        // Recoverable spears!
-        if (p.kind === 'spear' && this.spears < this.maxSpears) {
-          const d = Math.hypot(p.pos.x - this.px, p.pos.z - this.pz);
-          if (d < 2.2) {
-            this.spears++;
-            this.showCallout(str.callouts.spearRecovered);
-            this.scene.remove(p.mesh);
-            this.playerProjectiles.splice(i, 1);
-            this.emitHud();
-            continue;
-          }
-        }
         if (p.life <= 0) {
           this.scene.remove(p.mesh);
           this.playerProjectiles.splice(i, 1);
@@ -1931,12 +2304,16 @@ export class SikayauvatisGameEngine {
           const dmg = p.kind === 'spear' ? 5.5 : headshot ? 5.0 : 3.2;
           g.hp -= dmg;
           g.hitT = 0.22;
+          g.bleedTimer = Math.max(g.bleedTimer, 2.2);
           g.alert = 1;
           if (g.state === 'patrol') g.state = g.role === 'archer' ? 'ranged' : 'chase';
+          if (g.woundCount < 3) {
+            this.addWoundToRig(g.rig, g.woundCount++, false, false);
+          }
           this.audio.playSpearImpact(true);
           this.setHitMarker(headshot ? 'crit' : 'hit');
           if (headshot) this.showCallout(str.callouts.headshot);
-          this.spawnBurst(p.pos.x, p.pos.y, p.pos.z, 10, headshot ? 0xffb347 : 0xc9352b, 4.2);
+          this.spawnBloodSpray(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z, headshot ? 16 : 11);
           if (g.hp <= 0) this.killGuard(g);
           consumed = true;
           break;
@@ -1949,7 +2326,7 @@ export class SikayauvatisGameEngine {
         const dz = p.pos.z - this.boss.z;
         if (dx * dx + dz * dz < 0.95 * 0.95 && p.pos.y > 0.2 && p.pos.y < 2.8) {
           const crit = p.pos.y > 2.05;
-          this.damageBoss(p.kind === 'spear' ? 4.0 : crit ? 3.2 : 2.1, crit);
+          this.damageBoss(p.kind === 'spear' ? 4.0 : crit ? 3.2 : 2.1, crit, p.vel.x, p.vel.z);
           consumed = true;
         }
       }
@@ -2176,6 +2553,7 @@ export class SikayauvatisGameEngine {
       torchesExtinguished: this.torchesExtinguished,
       torchesTotal: this.world.torches.length,
       inShadow: this.inShadow,
+      lockedTarget: this.lockTarget !== null,
       alliesAlive: aliveCount,
       alliesTotal: 6,
       kills: this.kills,
@@ -2261,6 +2639,9 @@ export class SikayauvatisGameEngine {
       this.performSpearThrow();
     } else if (e.code === 'KeyE') {
       this.triggerExtinguishNearestTorch();
+    } else if (e.code === 'Tab' || e.code === 'KeyR') {
+      e.preventDefault();
+      this.toggleTargetLock();
     }
   };
 
@@ -2272,6 +2653,11 @@ export class SikayauvatisGameEngine {
     if (this.mode !== 'play') return;
     if ((e.target as HTMLElement)?.closest('button')) return;
 
+    if (e.button === 1) {
+      e.preventDefault();
+      this.toggleTargetLock();
+      return;
+    }
     if (e.button === 2) {
       this.blocking = true;
       this.emitHud();
@@ -2299,7 +2685,7 @@ export class SikayauvatisGameEngine {
   };
 
   private handleMouseMove = (e: MouseEvent): void => {
-    if (this.mode !== 'play') return;
+    if (this.mode !== 'play' || this.lockTarget) return;
     if (this.pointerLocked) {
       this.yaw -= e.movementX * 0.0022;
       this.pitch = clamp(this.pitch - e.movementY * 0.002, -1.15, 1.15);
@@ -2347,6 +2733,18 @@ export class SikayauvatisGameEngine {
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
 
     this.clearEntities();
+    this.bloodDecalGeo.dispose();
+    this.bloodDecalMat.dispose();
+    this.woundGeo.dispose();
+    this.woundMat.dispose();
+    this.particleGeo.dispose();
+    for (const p of this.particlePool) {
+      (p.mesh.material as THREE.Material).dispose();
+    }
+    this.lockGroundRing.geometry.dispose();
+    (this.lockGroundRing.material as THREE.Material).dispose();
+    this.lockCenterMarker.geometry.dispose();
+    (this.lockCenterMarker.material as THREE.Material).dispose();
     this.world.disposables.forEach((d) => d.dispose());
     this.pal.dispose();
     this.textures.dispose();
