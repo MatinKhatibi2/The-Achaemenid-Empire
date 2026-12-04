@@ -2588,7 +2588,17 @@ export class SikayauvatisGameEngine {
   // =========================================================================
   private requestPointerLock(): void {
     try {
-      this.renderer.domElement.requestPointerLock?.();
+      const nav = navigator as Navigator & { userActivation?: { isActive: boolean } };
+      if (nav.userActivation && !nav.userActivation.isActive) return;
+      const el = this.renderer.domElement as HTMLCanvasElement & {
+        requestPointerLock?: () => Promise<void> | void;
+      };
+      if (document.pointerLockElement !== el && el.requestPointerLock) {
+        const res = el.requestPointerLock();
+        if (res && typeof (res as Promise<void>).catch === 'function') {
+          (res as Promise<void>).catch(() => {});
+        }
+      }
     } catch {
       // Fallback drag-look works seamlessly if pointer-lock is blocked in iframe
     }

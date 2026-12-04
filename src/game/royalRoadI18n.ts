@@ -41,6 +41,7 @@ export interface RoyalRoadStrings {
     forkAmbush: string;
     horseWinded: string;
     obstacleCleared: string;
+    sardisGateLocked: string;
     captainDefeated: string;
   };
   introCaptions: Array<[number, string, number]>;
@@ -120,7 +121,8 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       forkAmbush: 'CARAVAN ROAD — HEAVY CAVALRY AMBUSH AHEAD',
       horseWinded: 'STEED EXHAUSTED — EASE PACE OR SWAP AT CHAPARKHANEH!',
       obstacleCleared: 'CLEAN LEAP',
-      captainDefeated: 'REBEL CAPTAIN DEFEATED · +2 GOLD DARICS',
+      sardisGateLocked: 'GATE OF SARDIS BARRED — DEFEAT THE REBEL CAPTAIN FIRST!',
+      captainDefeated: 'REBEL CAPTAIN DEFEATED — GATE OF SARDIS OPEN! · +2 GOLD DARICS',
     },
     introCaptions: [
       [
@@ -237,7 +239,8 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       forkAmbush: 'جادۀ کاروانی — آمادۀ کمین سنگین سواران شورشی باشید',
       horseWinded: 'اسب از نفس افتاد — سرعت را کم کنید یا در چاپارخانه تعویض کنید!',
       obstacleCleared: 'پرش بی‌نقص',
-      captainDefeated: 'سرکردۀ شورشیان شکست خورد · ۲ دریک طلا',
+      sardisGateLocked: 'دروازۀ سارد بسته است — نخست سرکردۀ شورشیان را شکست دهید!',
+      captainDefeated: 'سرکردۀ شورشیان شکست خورد — دروازۀ سارد گشوده شد! · ۲ دریک طلا',
     },
     introCaptions: [
       [

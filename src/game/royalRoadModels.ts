@@ -943,8 +943,8 @@ export function createChaparkhanehCourtyard(
   group.position.set(0, 0, zCenter);
   const lanternGlows: THREE.Sprite[] = [];
 
-  // Courtyard paved adobe-brick floor
-  const floor = addPart(group, new THREE.BoxGeometry(30, 0.22, 42), pal.flagstone, 0, -0.08, 0, 0, 0, 0, false);
+  // Courtyard paved adobe-brick floor (top flush at y = +0.02, zero Z-overlap with road ribbons)
+  const floor = addPart(group, new THREE.BoxGeometry(30, 0.24, 42), pal.flagstone, 0, -0.1, 0, 0, 0, 0, false);
   floor.receiveShadow = true;
 
   const flagMat = new THREE.MeshStandardMaterial({
@@ -1251,23 +1251,29 @@ export function createMountedRaiderRig(pal: RoyalRoadPalette, role: RaiderRole):
   shadow.position.y = 0.05;
   root.add(shadow);
 
-  // Diegetic floating health bar
+  // Diegetic floating health bar (wider imperial boss bar for the Rebel Captain)
+  const barW = isCap ? 1.72 : 1.22;
+  const fillW = isCap ? 1.64 : 1.16;
   const hpBarGroup = new THREE.Group();
-  hpBarGroup.position.set(0, 3.45, 0);
+  hpBarGroup.position.set(0, isCap ? 3.65 : 3.45, 0);
   const hpBg = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.22, 0.13),
+    new THREE.PlaneGeometry(barW, isCap ? 0.17 : 0.13),
     new THREE.MeshBasicMaterial({ color: 0x1a0b0b, side: THREE.DoubleSide })
   );
   hpBarGroup.add(hpBg);
-  const hpFillGeo = new THREE.PlaneGeometry(1.16, 0.08);
-  hpFillGeo.translate(0.58, 0, 0);
+  const hpFillGeo = new THREE.PlaneGeometry(fillW, isCap ? 0.11 : 0.08);
+  hpFillGeo.translate(fillW * 0.5, 0, 0);
   const hpFill = new THREE.Mesh(
     hpFillGeo,
     new THREE.MeshBasicMaterial({ color: isCap ? 0xf59e0b : 0xdc2626, side: THREE.DoubleSide })
   );
-  hpFill.position.set(-0.58, 0, 0.01);
+  hpFill.position.set(-fillW * 0.5, 0, 0.01);
   hpBarGroup.add(hpFill);
   root.add(hpBarGroup);
+
+  if (isCap) {
+    root.scale.setScalar(1.16);
+  }
 
   return { root, horseBody, legs: horse.legs, riderTorso, weaponArm, hpFill, hpBarGroup, hitMaterials };
 }

@@ -112,6 +112,7 @@ export interface RoyalRoadWorld {
   showcase: DaricSealShowcase;
   darius: DariusDispatchRig;
   satrap: SatrapRig;
+  sardisGateBarrier: THREE.Group;
   waterMeshes: THREE.Mesh[];
   worldBanners: THREE.Mesh[];
   sardisTorches: THREE.Sprite[];
@@ -146,26 +147,31 @@ export function buildRoyalRoadWorld(
   });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(380, 1850), groundMat);
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.05, -770);
+  ground.position.set(0, -0.22, -770);
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // 2. Paved Flagstone Main Highway Ribbon + Fork Lanes
+  // 2. Paved Flagstone Main Highway Ribbon + Fork Lanes (strictly non-overlapping in Z to eliminate Z-fighting!)
   const addRoadRibbon = (x: number, zStart: number, zEnd: number, width: number, mat: THREE.Material) => {
     const len = Math.abs(zEnd - zStart);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, len), mat);
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.03, (zStart + zEnd) * 0.5);
+    mesh.position.set(x, 0.02, (zStart + zEnd) * 0.5);
     mesh.receiveShadow = true;
     scene.add(mesh);
   };
 
-  // Main continuous road stretches
+  // Main continuous road stretches cleanly split around Chaparkhanehs (-370,-840,-1260 ±21) & Bridges (-455,-898 ±21)
   const mainRanges: Array<[number, number]> = [
     [35, -100],
-    [-320, -515],
-    [-787, -945],
-    [-1207, -1590],
+    [-320, -349],
+    [-391, -434],
+    [-476, -515],
+    [-787, -819],
+    [-861, -877],
+    [-919, -945],
+    [-1207, -1239],
+    [-1281, -1546],
   ];
   for (const [zs, ze] of mainRanges) {
     addRoadRibbon(0, zs, ze, 13.6, pal.flagstone);
@@ -179,13 +185,13 @@ export function buildRoyalRoadWorld(
   });
 
   for (const f of FORK_SEGMENTS) {
-    // Split & merge paved plazas
-    addRoadRibbon(0, f.zSplitStart + 2, f.zParallelStart - 2, 36.5, pal.flagstone);
-    addRoadRibbon(0, f.zParallelEnd + 2, f.zMergeEnd - 2, 36.5, pal.flagstone);
+    // Split & merge paved plazas (exact Z abutment — zero overlap!)
+    addRoadRibbon(0, f.zSplitStart, f.zParallelStart, 36.5, pal.flagstone);
+    addRoadRibbon(0, f.zParallelEnd, f.zMergeEnd, 36.5, pal.flagstone);
 
     // Left Storm Pass lane (x = -12) & Right Caravan Ambush lane (x = +12)
-    addRoadRibbon(-12, f.zParallelStart + 2, f.zParallelEnd - 2, 12.2, pal.flagstone);
-    addRoadRibbon(12, f.zParallelStart + 2, f.zParallelEnd - 2, 12.2, pal.flagstone);
+    addRoadRibbon(-12, f.zParallelStart, f.zParallelEnd, 12.2, pal.flagstone);
+    addRoadRibbon(12, f.zParallelStart, f.zParallelEnd, 12.2, pal.flagstone);
 
     // Sculpted Rock / Canyon Divider Ridge along x = 0 between the two branches
     const ridgeLen = Math.abs(f.zParallelEnd - f.zParallelStart) - 6;
@@ -302,18 +308,19 @@ export function buildRoyalRoadWorld(
       }
 
       // Grand Achaemenid Satrapal Palace Courtyard of Sardis (کاخ ساتراپ سارد) directly behind the Gate!
-      const plaza = new THREE.Mesh(new THREE.BoxGeometry(44, 0.25, 58), pal.flagstone);
-      plaza.position.set(0, -0.05, -28);
+      // Front edge meets Sardis Gate at local z = 0 (world z = -1546) with top flush at y = +0.02 (zero Z-fighting!)
+      const plaza = new THREE.Mesh(new THREE.BoxGeometry(44, 0.24, 58), pal.flagstone);
+      plaza.position.set(0, -0.1, -29);
       plaza.receiveShadow = true;
       gate.add(plaza);
 
       // Crimson & gold imperial reception carpet leading straight from the Gate to the Satrap's Apadana Dais
       const runner = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.06, 32), pal.crimson);
-      runner.position.set(0, 0.1, -15);
+      runner.position.set(0, 0.06, -15);
       gate.add(runner);
-      for (const sx of [-2.95, 2.95]) {
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 32), pal.gold);
-        trim.position.set(sx, 0.1, -15);
+      for (const sx of [-2.96, 2.96]) {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 32), pal.gold);
+        trim.position.set(sx, 0.06, -15);
         gate.add(trim);
       }
 
@@ -505,17 +512,40 @@ export function buildRoyalRoadWorld(
   darius.root.rotation.y = Math.PI * 0.5;
   susaDais.add(darius.root);
 
+  // Sardis Gate Bronze & Iron Siege Portcullis (remains barred until the Rebel Captain is defeated!)
+  const sardisGateBarrier = new THREE.Group();
+  sardisGateBarrier.position.set(0, 0, -1543.5);
+  for (let bx = -5.8; bx <= 5.8; bx += 1.45) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 8.8, 8), pal.smokedBronze);
+    bar.position.set(bx, 4.4, 0);
+    sardisGateBarrier.add(bar);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.45, 6), pal.gold);
+    tip.position.set(bx, 0.22, 0);
+    tip.rotation.x = Math.PI;
+    sardisGateBarrier.add(tip);
+  }
+  for (const by of [1.8, 4.4, 7.0]) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.34, 0.36), pal.woodDark);
+    beam.position.set(0, by, 0);
+    sardisGateBarrier.add(beam);
+    const rivetBand = new THREE.Mesh(new THREE.BoxGeometry(13.25, 0.12, 0.4), pal.gold);
+    rivetBand.position.set(0, by, 0);
+    sardisGateBarrier.add(rivetBand);
+  }
+  scene.add(sardisGateBarrier);
+
   // 5. Monumental Arched River Bridges (Tigris at z = -455, Euphrates at z = -898)
   const buildRiverCrossing = (zRiver: number) => {
     const water = new THREE.Mesh(new THREE.PlaneGeometry(340, 38), pal.water);
     water.rotation.x = -Math.PI / 2;
-    water.position.set(0, 0.01, zRiver);
+    water.position.set(0, -0.08, zRiver);
     scene.add(water);
     waterMeshes.push(water);
 
-    // Bridge stone deck slightly elevated above water
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.5, 42), pal.flagstone);
-    deck.position.set(0, -0.1, zRiver);
+    // Bridge stone deck cleanly abutting road ribbons (top at y = +0.04, zero Z-overlap!)
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(15.2, 0.36, 42), pal.flagstone);
+    deck.position.set(0, -0.14, zRiver);
+    deck.receiveShadow = true;
     scene.add(deck);
 
     // Low stone bridge parapets & bronze lanterns
@@ -744,6 +774,7 @@ export function buildRoyalRoadWorld(
     showcase,
     darius,
     satrap,
+    sardisGateBarrier,
     waterMeshes,
     worldBanners,
     sardisTorches,

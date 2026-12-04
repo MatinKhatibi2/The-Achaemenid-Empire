@@ -41,6 +41,7 @@ interface MountedEnemy {
   joustOffset: number;
   state: 'idle' | 'charge' | 'wheel';
   attackCd: number;
+  rangedCd: number;
   flashTimer: number;
   fallTimer: number;
   animPhase: number;
@@ -119,13 +120,19 @@ export class RoyalRoadGameEngine {
   private pz = ROYAL_ROAD_START_Z;
   private jumpY = 0;
   private jumpVel = 0;
-  private speed = 0; // forward speed along -Z
+  private velX = 0;
+  private velZ = 0;
+  private speed = 0; // horizontal ground speed magnitude (m/s)
   private lateralVel = 0;
   private horseYaw = 0;
+  private smoothedSteer = 0;
   private camYaw = 0;
   private camPitch = -0.04;
   private gallopPhase = 0;
   private hoofTimer = 0;
+  private captainDefeated = false;
+  private gateLockedHintCd = 0;
+  private sardisBarrierOpen = 0;
 
   // Courier vitality, horse stamina (with progressive distance fatigue requiring Chaparkhaneh swaps), weapons & relays
   private hp = 100;
@@ -136,8 +143,8 @@ export class RoyalRoadGameEngine {
   private readonly horseMaxStamina = 75;
   private horseFatigue = 0; // Gradually caps effective horse stamina until swapped at a Chaparkhaneh!
   private horseWinded = false;
-  private arrows = 16;
-  private readonly maxArrows = 16;
+  private arrows = 10;
+  private readonly maxArrows = 10;
   private daricCount = 0;
   private kills = 0;
   private checkpointIndex = 0;
@@ -276,6 +283,7 @@ export class RoyalRoadGameEngine {
     // and attach sword/bow/scroll directly to camera (tracks aiming crosshair!).
     this.courierRig = createFirstPersonCourierRig(this.pal, this.tx);
     this.mountGroup = new THREE.Group();
+    this.mountGroup.rotation.order = 'YXZ';
     this.mountGroup.add(this.courierRig.horseHeadPivot);
     this.mountGroup.add(this.courierRig.bannerPivot);
     this.scene.add(this.mountGroup);
@@ -509,7 +517,12 @@ export class RoyalRoadGameEngine {
     this.world.darius.rightArm.rotation.x = -0.35;
     this.dariusHandedOff = true;
     this.daricCount = Math.max(1, this.daricCount);
+    this.velX = 0;
+    this.velZ = 0;
     this.speed = 0;
+    this.lateralVel = 0;
+    this.horseYaw = 0;
+    this.smoothedSteer = 0;
     this.camYaw = 0;
     this.camPitch = -0.04;
     this.setMountVisibility(true);
@@ -544,11 +557,18 @@ export class RoyalRoadGameEngine {
         : CHAPARKHANEH_Z[this.checkpointIndex - 1] - 10;
     this.jumpY = 0;
     this.jumpVel = 0;
-    this.speed = 0; // Horse stands still until the player presses W!
+    this.velX = 0;
+    this.velZ = 0;
+    this.speed = 0; // Horse stands still until the player presses a movement key!
     this.lateralVel = 0;
     this.horseYaw = 0;
+    this.smoothedSteer = 0;
     this.camYaw = 0;
     this.camPitch = -0.04;
+    this.captainDefeated = false;
+    this.gateLockedHintCd = 0;
+    this.sardisBarrierOpen = 0;
+    this.world.sardisGateBarrier.position.y = 0;
 
     this.hp = this.maxHp;
     this.timeSinceDamage = 10;
@@ -608,7 +628,7 @@ export class RoyalRoadGameEngine {
       rig.root.position.set(x, 0, spawnZ);
       rig.root.rotation.y = 0; // Faces +Z (straight toward the oncoming courier!)
       this.scene.add(rig.root);
-      const maxHp = role === 'captain' ? 190 : role === 'lancer' ? 72 : 56;
+      const maxHp = role === 'captain' ? 320 : role === 'lancer' ? 72 : 56;
       this.mountedEnemies.push({
         id: this.nextEnemyId++,
         role,
@@ -624,6 +644,7 @@ export class RoyalRoadGameEngine {
         joustOffset: offsetX >= 0 ? 1.95 : -1.95,
         state: 'idle',
         attackCd: 0.65 + Math.random() * 0.6,
+        rangedCd: 1.2 + Math.random() * 0.5,
         flashTimer: 0,
         fallTimer: 0,
         animPhase: Math.random() * Math.PI * 2,
@@ -652,9 +673,9 @@ export class RoyalRoadGameEngine {
       });
     };
 
-    // Main Susa Outskirts: vanguard scouting pair
-    addMounted(-78, 3.0, 'lancer', 2.4, -7, 'main');
-    addMounted(-92, -3.2, 'archer', -2.4, -10, 'main');
+    // Main Susa Outskirts: vanguard scouting pair placed well clear of the Susa Palace Gate
+    addMounted(-106, 3.0, 'lancer', 2.4, -7, 'main');
+    addMounted(-120, -3.2, 'archer', -2.4, -10, 'main');
 
     // Fork 1 (Elamite Plains): Left Storm Pass (2 mounted + 2 archers) vs Right Ambush Road (5 mounted + 3 archers)
     addMounted(-186, -13.6, 'lancer', -2.2, -6, 'weather');
@@ -869,16 +890,20 @@ export class RoyalRoadGameEngine {
     // Check contextual narration & fork callouts
     this.checkRouteMilestones();
 
-    // 1. Full Manual Horse Control (Horse comes to a complete halt when W is released!)
-    const wantsForward = this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.touchJoyY < -0.25;
-    const wantsBrake = this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.touchJoyY > 0.35;
-    const wantsSprint =
-      (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSprint) &&
-      !this.horseWinded;
-    const steerInput =
+    // 1. Full 360-Degree Camera-Relative Manual Horse Control (Horse halts when no key is pressed)
+    const fwdInput =
+      (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
+      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0) +
+      (Math.abs(this.touchJoyY) > 0.16 ? -this.touchJoyY : 0);
+    const strafeInput =
       (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
       (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) +
       (Math.abs(this.touchJoyX) > 0.12 ? this.touchJoyX : 0);
+    const clampedFwd = Math.max(-1, Math.min(1, fwdInput));
+    const clampedStrafe = Math.max(-1, Math.min(1, strafeInput));
+    const wantsSprint =
+      (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSprint) &&
+      !this.horseWinded;
 
     const shortcutMult = this.routeBranch === 'weather' ? 1.14 : 1.0;
     const boostBonus = this.hornBoostTimer > 0 ? 7.2 : 0;
@@ -887,25 +912,69 @@ export class RoyalRoadGameEngine {
         ? 0.92
         : 1.0;
 
-    let targetSpeed = 0; // Complete standstill when no movement key is pressed!
-    if (wantsBrake) {
-      targetSpeed = this.speed > 0.5 ? 0 : -3.8; // Brake hard to halt, then gentle reverse step
-    } else if (wantsSprint && (wantsForward || this.hornBoostTimer > 0)) {
-      targetSpeed = (25.2 + boostBonus) * shortcutMult * windPenalty;
-    } else if (wantsForward) {
-      targetSpeed = (17.2 + boostBonus * 0.7) * shortcutMult * windPenalty;
+    // Camera horizontal basis vectors so WASD always moves relative to where the player is looking!
+    const fwdX = -Math.sin(this.camYaw);
+    const fwdZ = -Math.cos(this.camYaw);
+    const rightX = Math.cos(this.camYaw);
+    const rightZ = -Math.sin(this.camYaw);
+
+    let moveX = fwdX * clampedFwd + rightX * clampedStrafe;
+    let moveZ = fwdZ * clampedFwd + rightZ * clampedStrafe;
+    let inputMag = Math.hypot(moveX, moveZ);
+    const hasInput = inputMag > 0.08;
+
+    let targetVelX = 0;
+    let targetVelZ = 0;
+
+    if (hasInput) {
+      if (inputMag > 1) {
+        moveX /= inputMag;
+        moveZ /= inputMag;
+        inputMag = 1;
+      }
+      let maxTargetSpeed = (17.2 + boostBonus * 0.7) * shortcutMult * windPenalty;
+      if (clampedFwd < -0.15) {
+        // Backing up relative to camera view
+        maxTargetSpeed = 9.5;
+      } else if (clampedFwd <= 0.15) {
+        // Pure lateral side-stepping
+        maxTargetSpeed = (wantsSprint ? 15.2 : 11.8) * shortcutMult;
+      } else if (wantsSprint) {
+        // Full gallop in camera look direction
+        maxTargetSpeed = (25.2 + boostBonus) * shortcutMult * windPenalty;
+      }
+      if (this.horseWinded && maxTargetSpeed > 8.4) {
+        maxTargetSpeed = 8.4;
+      }
+      targetVelX = moveX * maxTargetSpeed * inputMag;
+      targetVelZ = moveZ * maxTargetSpeed * inputMag;
     } else if (this.hornBoostTimer > 0) {
-      targetSpeed = 23.0 * shortcutMult;
-    }
-    if (this.horseWinded && targetSpeed > 8.4) {
-      targetSpeed = 8.4;
+      const surgeSpd = Math.min(this.horseWinded ? 8.4 : 23.0 * shortcutMult, 23.0 * shortcutMult);
+      targetVelX = fwdX * surgeSpd;
+      targetVelZ = fwdZ * surgeSpd;
     }
 
-    const rate = wantsBrake ? 28.0 : targetSpeed > this.speed ? 14.5 : 12.5;
-    this.speed += (targetSpeed - this.speed) * Math.min(1, rate * dt);
-    if (!wantsForward && !wantsBrake && this.hornBoostTimer <= 0 && Math.abs(this.speed) < 0.12) {
+    // Crosswind lateral push during Sandstorm / Rainstorm (only noticeable when moving)
+    let crosswind = 0;
+    const moveFactor = Math.min(1, this.speed / 8);
+    if (activeWeather === 'sandstorm') {
+      crosswind = Math.sin(this.elapsedTime * 1.3) * (this.routeBranch === 'weather' ? 3.2 : 1.2) * moveFactor;
+    } else if (activeWeather === 'rainstorm') {
+      crosswind = Math.cos(this.elapsedTime * 1.7) * (this.routeBranch === 'weather' ? 3.6 : 1.4) * moveFactor;
+    }
+    targetVelX += crosswind;
+
+    const accelRate = hasInput ? 11.5 : 15.5;
+    this.velX += (targetVelX - this.velX) * Math.min(1, accelRate * dt);
+    this.velZ += (targetVelZ - this.velZ) * Math.min(1, accelRate * dt);
+
+    this.speed = Math.hypot(this.velX, this.velZ);
+    if (!hasInput && this.hornBoostTimer <= 0 && this.speed < 0.14) {
+      this.velX = 0;
+      this.velZ = 0;
       this.speed = 0;
     }
+    this.lateralVel = this.velX;
 
     // Demanding Horse Stamina & Progressive Distance Fatigue (makes Chaparkhaneh horse swaps vital!)
     if (this.speed > 5) {
@@ -934,7 +1003,7 @@ export class RoyalRoadGameEngine {
         this.showCallout(ROYAL_ROAD_STRINGS[this.language].callouts.horseWinded, 2.4);
       }
     } else {
-      const regenRate = Math.abs(this.speed) < 1.5 ? 13.5 : 4.2;
+      const regenRate = this.speed < 1.5 ? 13.5 : 4.2;
       this.horseStamina = Math.min(effectiveMaxStam, this.horseStamina + regenRate * dt);
       if (this.horseWinded && this.horseStamina >= effectiveMaxStam * 0.42) {
         this.horseWinded = false;
@@ -950,40 +1019,44 @@ export class RoyalRoadGameEngine {
       this.hp = Math.min(this.maxHp, this.hp + 2.5 * dt);
     }
 
-    // Crosswind lateral push during Sandstorm / Rainstorm (only noticeable when moving)
-    let crosswind = 0;
-    const moveFactor = Math.min(1, Math.abs(this.speed) / 8);
-    if (activeWeather === 'sandstorm') {
-      crosswind = Math.sin(this.elapsedTime * 1.3) * (this.routeBranch === 'weather' ? 3.2 : 1.2) * moveFactor;
-    } else if (activeWeather === 'rainstorm') {
-      crosswind = Math.cos(this.elapsedTime * 1.7) * (this.routeBranch === 'weather' ? 3.6 : 1.4) * moveFactor;
-    }
-
-    // Gentle camera-look steering assist when moving forward
-    const clampedLook = Math.max(-0.7, Math.min(0.7, this.camYaw));
-    const lookSteer = wantsForward && this.speed > 2 ? -Math.sin(clampedLook) * 4.2 : 0;
-    const steerScale = Math.abs(this.speed) > 1.2 ? 12.6 : 5.6;
-    const targetLatVel = steerInput * steerScale + lookSteer + crosswind;
-    this.lateralVel += (targetLatVel - this.lateralVel) * Math.min(1, 10.5 * dt);
-
-    // Integrate rider position
-    this.px += this.lateralVel * dt;
-    this.pz -= this.speed * dt;
-    // Prevent backing past the Susa Palace Gate behind start
+    // Integrate 2D omnidirectional rider position
+    this.px += this.velX * dt;
+    this.pz += this.velZ * dt;
+    // Prevent riding behind the Susa Palace Gate behind start
     if (this.pz > 17.5) {
       this.pz = 17.5;
-      if (this.speed < 0) this.speed = 0;
+      if (this.velZ > 0) this.velZ = 0;
+    }
+
+    // Sardis Gate Siege Portcullis: You MUST defeat the Rebel Captain to open the Gate of Sardis!
+    if (this.gateLockedHintCd > 0) {
+      this.gateLockedHintCd = Math.max(0, this.gateLockedHintCd - dt);
+    }
+    if (!this.captainDefeated && this.pz < -1539.5) {
+      this.pz = -1539.5;
+      if (this.velZ < 0) this.velZ = 0;
+      if (this.gateLockedHintCd <= 0) {
+        this.gateLockedHintCd = 2.6;
+        this.showCallout(ROYAL_ROAD_STRINGS[this.language].callouts.sardisGateLocked, 2.5);
+        this.audio.playChainsShatter();
+      }
+    }
+    if (this.captainDefeated && this.sardisBarrierOpen < 1) {
+      this.sardisBarrierOpen = Math.min(1, this.sardisBarrierOpen + dt * 0.68);
+      this.world.sardisGateBarrier.position.y = this.sardisBarrierOpen * 8.4;
     }
 
     // Clamp cleanly to current road / fork / Chaparkhaneh courtyard bounds
     const nextBounds = getRoadBoundsAt(this.pz, this.px);
     if (this.px < nextBounds.minX) {
       this.px = nextBounds.minX;
-      this.lateralVel = Math.max(0, this.lateralVel);
+      this.velX = Math.max(0, this.velX);
     } else if (this.px > nextBounds.maxX) {
       this.px = nextBounds.maxX;
-      this.lateralVel = Math.min(0, this.lateralVel);
+      this.velX = Math.min(0, this.velX);
     }
+    this.speed = Math.hypot(this.velX, this.velZ);
+    this.lateralVel = this.velX;
 
     // Vertical parabolic jump physics
     if (this.jumpY > 0 || this.jumpVel > 0) {
@@ -1019,7 +1092,7 @@ export class RoyalRoadGameEngine {
     this.updateBloodDrops(dt);
 
     // Update Mounted Camera, Wide Dynamic FOV, Horse Head & Fluttering Achaemenid Flag
-    this.updateRiderRigAndCamera(dt, steerInput);
+    this.updateRiderRigAndCamera(dt, clampedStrafe);
 
     // Hoofbeat rhythm (silent when horse is halted!)
     const absSpd = Math.abs(this.speed);
@@ -1036,8 +1109,8 @@ export class RoyalRoadGameEngine {
     const dawnProgress = Math.max(0, Math.min(1, (-1240 - this.pz) / 300));
     this.audio.updateAmbience(dt, dawnProgress, nearEnemy, false);
 
-    // Victory Condition: Thunder through the Grand Imperial Gate of Sardis!
-    if (this.pz <= ROYAL_ROAD_FINISH_Z) {
+    // Victory Condition: After defeating the Rebel Captain, thunder through the open Gate of Sardis!
+    if (this.captainDefeated && this.pz <= ROYAL_ROAD_FINISH_Z) {
       this.triggerSardisVictory();
     }
   }
@@ -1057,7 +1130,9 @@ export class RoyalRoadGameEngine {
         } else {
           // Rider clipped natural boulder/trunk — heavy stumble, sharp speed drop & 18 damage!
           obs.hit = true;
-          this.speed = Math.max(2.5, this.speed * 0.32);
+          this.velX *= 0.32;
+          this.velZ *= 0.32;
+          this.speed = Math.hypot(this.velX, this.velZ);
           this.damagePlayer(18);
         }
       }
@@ -1144,22 +1219,29 @@ export class RoyalRoadGameEngine {
         : idleBreath * (1 - movingRatio) + Math.sin(this.gallopPhase * 2) * (0.032 + speedNorm * 0.055) * movingRatio;
     const bobX = this.jumpY > 0.05 ? 0 : Math.cos(this.gallopPhase) * 0.03 * movingRatio;
 
-    const targetHorseYaw = -steerInput * (0.08 + movingRatio * 0.1);
-    this.horseYaw += (targetHorseYaw - this.horseYaw) * Math.min(1, 8 * dt);
+    // Smooth lateral steering input so A/D sidestepping feels calm and rock-steady (no wild head whip!)
+    this.smoothedSteer += (steerInput - this.smoothedSteer) * Math.min(1, 6.5 * dt);
+
+    // Orient horse heading smoothly across full 360° with the player's camera view + subtle A/D lean
+    const desiredHorseYaw = this.camYaw - this.smoothedSteer * (0.05 + movingRatio * 0.04);
+    let yawDiff = desiredHorseYaw - this.horseYaw;
+    while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+    while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+    this.horseYaw += yawDiff * Math.min(1, (absSpd > 0.8 ? 9.0 : 6.0) * dt);
 
     // Position camera at rider eye height (2.42m atop Nisaean charger)
     this.camera.position.set(this.px + bobX, 2.42 + this.jumpY + bobY, this.pz);
-    const euler = new THREE.Euler(this.camPitch, this.camYaw, -steerInput * 0.025 * movingRatio, 'YXZ');
+    const euler = new THREE.Euler(this.camPitch, this.camYaw, -this.smoothedSteer * 0.012 * movingRatio, 'YXZ');
     this.camera.quaternion.setFromEuler(euler);
 
-    // Anchor horse body & Achaemenid saddle flag to mountGroup so looking sideways keeps horse oriented straight!
+    // Anchor horse body & Achaemenid saddle flag to mountGroup so it tracks 360° heading calmly!
     this.mountGroup.position.set(this.px, 2.42 + this.jumpY + bobY * 0.8, this.pz);
-    this.mountGroup.rotation.set(this.jumpVel * 0.022, this.horseYaw, -steerInput * 0.05 * movingRatio);
+    this.mountGroup.rotation.set(this.jumpVel * 0.022, this.horseYaw, -this.smoothedSteer * 0.024 * movingRatio);
 
-    // Sculpted horse head nodding gently when breathing or rhythmically with gallop
+    // Sculpted horse head nodding gently when breathing or rhythmically with gallop (restrained yaw on A/D)
     this.courierRig.horseHeadPivot.rotation.x =
-      idleBreath * 1.8 * (1 - movingRatio) + Math.sin(this.gallopPhase * 2 - 0.6) * (0.045 + speedNorm * 0.06) * movingRatio;
-    this.courierRig.horseHeadPivot.rotation.y = -steerInput * 0.14;
+      idleBreath * 1.8 * (1 - movingRatio) + Math.sin(this.gallopPhase * 2 - 0.6) * (0.042 + speedNorm * 0.055) * movingRatio;
+    this.courierRig.horseHeadPivot.rotation.y = -this.smoothedSteer * 0.055;
 
     // Animate fluttering authentic Square Derafsh Shahbaz flag cloth!
     const windFreq = 4.6 + absSpd * 0.52;
@@ -1266,9 +1348,12 @@ export class RoyalRoadGameEngine {
 
       const str = ROYAL_ROAD_STRINGS[this.language];
       if (e.role === 'captain') {
+        this.captainDefeated = true;
         this.daricCount += 2;
-        this.showCallout(str.callouts.captainDefeated, 2.5);
-        this.flashScreen(true, 0.55);
+        this.showCallout(str.callouts.captainDefeated, 3.2);
+        this.flashScreen(true, 0.72);
+        this.audio.playChainsShatter();
+        this.audio.playWarHorn();
       } else {
         this.showCallout(isHeadshot ? str.callouts.headshot : str.callouts.riderDown, 1.4);
       }
@@ -1299,7 +1384,28 @@ export class RoyalRoadGameEngine {
     }
   }
 
+  private isEnemyInPlayerBranchAndSight(
+    enemyBranch: RoyalBranch,
+    ex: number,
+    _ez: number
+  ): boolean {
+    // Strictly block enemies on the opposite parallel fork branch from seeing or shooting across the ridge
+    if (enemyBranch !== 'main') {
+      if (this.routeBranch !== 'main' && this.routeBranch !== enemyBranch) return false;
+      if (enemyBranch === 'weather' && this.px > 1.5) return false;
+      if (enemyBranch === 'ambush' && this.px < -1.5) return false;
+      if (Math.abs(ex - this.px) > 13.5) return false;
+    } else if (Math.abs(ex - this.px) > 16.0) {
+      return false;
+    }
+    return true;
+  }
+
   private updateMountedEnemies(dt: number): void {
+    const lowVis = this.weather === 'fog' || this.weather === 'sandstorm' || this.weather === 'rainstorm';
+    const detectRange = lowVis ? 42 : 52;
+    const archerRange = lowVis ? 32 : 38;
+
     for (const e of this.mountedEnemies) {
       if (!e.alive) {
         if (e.fallTimer > 0 && e.fallTimer < 1.1) {
@@ -1320,30 +1426,57 @@ export class RoyalRoadGameEngine {
         }
       }
 
-      // Skip enemies in the other parallel fork branch
-      if (e.branch !== 'main' && this.routeBranch !== 'main' && e.branch !== this.routeBranch) continue;
+      // Strictly skip enemies in the other parallel fork branch or across the ridge
+      if (!this.isEnemyInPlayerBranchAndSight(e.branch, e.x, e.z)) continue;
 
       const dz = e.z - this.pz; // Negative = ahead of courier, Positive = behind courier
       if (e.state === 'idle') {
-        // Wait facing +Z (looking straight down the road toward the oncoming courier) until within 94m!
+        // Wait facing +Z (looking down the road) until the courier actually rides within sight range
         e.rig.root.rotation.y = 0;
         e.rig.hpBarGroup.lookAt(this.camera.position);
-        if (dz < 4 && dz > -94) {
+        const capDetect = e.role === 'captain' ? 70 : detectRange;
+        if (dz < 14 && dz > -capDetect) {
           e.state = 'charge';
         }
         continue;
       }
 
-      // If player galloped far ahead, disengage cleanly
-      if (dz > 40) continue;
+      // Regular raiders disengage if left far behind — but the Rebel Captain NEVER disengages!
+      if (e.role !== 'captain' && dz > 34) continue;
 
       const bounds = getRoadBoundsAt(e.z, e.x);
       let targetVx = 0;
       let targetVz = 0;
 
-      if (e.state === 'charge') {
+      if (e.role === 'captain') {
+        // FORMIDABLE BOSS AI: Relentless high-speed pursuit & cutting off the courier in front of Sardis Gate!
+        if (e.state === 'charge') {
+          targetVz = 22.5;
+          const desiredX = Math.max(
+            bounds.minX + 1.0,
+            Math.min(bounds.maxX - 1.0, this.px + e.joustOffset * 0.85)
+          );
+          targetVx = Math.max(-10.5, Math.min(10.5, (desiredX - e.x) * 3.1));
+          if (dz > 11) {
+            e.state = 'wheel';
+            e.joustOffset = -e.joustOffset;
+          }
+        } else {
+          // Sprint at 27.5 m/s to overtake & intercept the courier even during a Karna Horn boost!
+          targetVz = -27.5;
+          const desiredX = Math.max(
+            bounds.minX + 1.0,
+            Math.min(bounds.maxX - 1.0, this.px + e.joustOffset * 1.1)
+          );
+          targetVx = Math.max(-10.0, Math.min(10.0, (desiredX - e.x) * 2.8));
+          // Keep Captain cleanly in front of the Sardis Gate portcullis
+          if (dz < -20 || e.z < -1536) {
+            e.state = 'charge';
+          }
+        }
+      } else if (e.state === 'charge') {
         // HEAD-ON CHARGE straight toward the courier (+Z)!
-        const chargeSpeed = e.role === 'captain' ? 16.5 : e.role === 'lancer' ? 13.8 : 11.2;
+        const chargeSpeed = e.role === 'lancer' ? 13.8 : 11.2;
         targetVz = chargeSpeed;
         const desiredX = Math.max(
           bounds.minX + 1.0,
@@ -1357,8 +1490,8 @@ export class RoyalRoadGameEngine {
           e.joustOffset = -e.joustOffset;
         }
       } else {
-        // WHEEL-AROUND: If the courier slowed down or stopped, wheel back ahead to charge again!
-        if (this.speed < 9.5 && dz < 36) {
+        // WHEEL-AROUND: If the courier slowed down, stopped, or turned back, wheel around to charge again!
+        if (-this.velZ < 9.5 && dz < 36) {
           targetVz = -14.5;
           const desiredX = Math.max(
             bounds.minX + 1.1,
@@ -1375,10 +1508,15 @@ export class RoyalRoadGameEngine {
         }
       }
 
-      e.vx += (targetVx - e.vx) * Math.min(1, 5.5 * dt);
-      e.vz += (targetVz - e.vz) * Math.min(1, 5.5 * dt);
+      const accel = e.role === 'captain' ? 7.8 : 5.5;
+      e.vx += (targetVx - e.vx) * Math.min(1, accel * dt);
+      e.vz += (targetVz - e.vz) * Math.min(1, accel * dt);
       e.x += e.vx * dt;
       e.z += e.vz * dt;
+      if (e.role === 'captain' && e.z < -1538) {
+        e.z = -1538;
+        if (e.vz < 0) e.vz = 0;
+      }
 
       const nextB = getRoadBoundsAt(e.z, e.x);
       e.x = Math.max(nextB.minX + 0.9, Math.min(nextB.maxX - 0.9, e.x));
@@ -1411,20 +1549,37 @@ export class RoyalRoadGameEngine {
       while (relTorso < -Math.PI) relTorso += Math.PI * 2;
       e.rig.riderTorso.rotation.y = Math.max(-0.85, Math.min(0.85, relTorso * 0.55));
 
-      // Combat attacks while charging head-on! (Higher difficulty: faster fire rate & deadlier strikes)
+      // Combat attacks while charging head-on (balanced damage & formidable dual-weapon Captain boss)
       e.attackCd -= dt;
+      e.rangedCd -= dt;
       const dist = Math.hypot(e.x - this.px, e.z - this.pz);
       if (e.role === 'archer') {
-        if (e.attackCd <= 0 && dist < 58 && dist > 6 && dz < 8) {
-          e.attackCd = 1.45 + Math.random() * 0.55;
+        if (e.attackCd <= 0 && dist < archerRange && dist > 6 && dz < 6) {
+          e.attackCd = 1.85 + Math.random() * 0.6;
           this.fireEnemyArrow(new THREE.Vector3(e.x, 2.35, e.z));
         }
+      } else if (e.role === 'captain') {
+        // Boss Couched Gilded Lance Strike (heavy impact + horse stagger!)
+        if (dist < 4.7 && e.attackCd <= 0) {
+          e.attackCd = 1.1;
+          e.rig.weaponArm.rotation.x = -0.95;
+          this.velZ *= 0.62;
+          this.velX *= 0.62;
+          this.damagePlayer(24);
+        } else {
+          e.rig.weaponArm.rotation.x += (0 - e.rig.weaponArm.rotation.x) * Math.min(1, 6 * dt);
+        }
+        // Boss War-Bow Volleys at medium-long range so kiting him isn't free!
+        if (e.rangedCd <= 0 && dist >= 9 && dist < 44) {
+          e.rangedCd = 1.55 + Math.random() * 0.35;
+          this.fireEnemyArrow(new THREE.Vector3(e.x, 2.6, e.z));
+        }
       } else {
-        // Lancer / Captain thrusts couched lance as they thunder past your stirrups!
-        if (dist < 4.5 && e.attackCd <= 0) {
-          e.attackCd = e.role === 'captain' ? 1.15 : 1.5;
+        // Lancer thrusts couched lance as they thunder past your stirrups!
+        if (dist < 4.2 && e.attackCd <= 0) {
+          e.attackCd = 1.65;
           e.rig.weaponArm.rotation.x = -0.88;
-          this.damagePlayer(e.role === 'captain' ? 28 : 22);
+          this.damagePlayer(14);
         } else {
           e.rig.weaponArm.rotation.x += (0 - e.rig.weaponArm.rotation.x) * Math.min(1, 6 * dt);
         }
@@ -1433,6 +1588,10 @@ export class RoyalRoadGameEngine {
   }
 
   private updateRoadsideEnemies(dt: number): void {
+    const lowVis = this.weather === 'fog' || this.weather === 'sandstorm' || this.weather === 'rainstorm';
+    const awarenessRange = lowVis ? 36 : 44;
+    const shootRange = lowVis ? 30 : 36;
+
     for (const a of this.roadsideEnemies) {
       if (!a.alive) {
         if (a.fallTimer > 0 && a.fallTimer < 1.0) {
@@ -1449,27 +1608,30 @@ export class RoyalRoadGameEngine {
         }
       }
 
+      // Never allow roadside archers on the opposite fork branch to detect or shoot across the ridge!
+      if (!this.isEnemyInPlayerBranchAndSight(a.branch, a.x, a.z)) continue;
+
       const dist = Math.hypot(a.x - this.px, a.z - this.pz);
-      if (dist > 64) continue;
+      if (dist > awarenessRange) continue;
       a.rig.root.lookAt(this.px, a.y, this.pz);
       a.rig.hpBarGroup.lookAt(this.camera.position);
 
       a.shootCd -= dt;
-      if (a.shootCd <= 0 && dist < 54 && a.z < this.pz + 10) {
-        a.shootCd = 1.55 + Math.random() * 0.6;
+      if (a.shootCd <= 0 && dist < shootRange && a.z < this.pz + 6) {
+        a.shootCd = 1.95 + Math.random() * 0.65;
         this.fireEnemyArrow(new THREE.Vector3(a.x, a.y + 1.55, a.z));
       }
     }
   }
 
   private fireEnemyArrow(origin: THREE.Vector3): void {
-    // Tighter predictive lead & faster rebel war-arrows so dodging/eliminating archers is essential!
+    // Fair predictive lead & arrow velocity so skilled dodging/counter-archery is rewarded
     const dist = Math.hypot(origin.x - this.px, origin.z - this.pz);
-    const flightT = Math.min(0.85, dist / 54);
+    const flightT = Math.min(0.8, dist / 46);
     const target = new THREE.Vector3(
-      this.px + this.lateralVel * flightT * 0.45 + (Math.random() - 0.5) * 0.85,
+      this.px + this.velX * flightT * 0.55 + (Math.random() - 0.5) * 1.15,
       2.1 + this.jumpY,
-      this.pz - this.speed * flightT * 0.78
+      this.pz + this.velZ * flightT * 0.65
     );
     const dir = target.sub(origin).normalize();
     const mesh = createArrowMesh(this.pal, true);
@@ -1480,9 +1642,9 @@ export class RoyalRoadGameEngine {
     this.projectiles.push({
       mesh,
       pos: origin.clone(),
-      vel: dir.multiplyScalar(54),
+      vel: dir.multiplyScalar(46),
       fromEnemy: true,
-      life: 2.5,
+      life: 2.2,
     });
     this.audio.playBowShoot();
   }
@@ -1502,9 +1664,9 @@ export class RoyalRoadGameEngine {
         const dx = p.pos.x - this.px;
         const dy = p.pos.y - (2.15 + this.jumpY);
         const dz = p.pos.z - this.pz;
-        if (dx * dx + dy * dy + dz * dz < 1.45 * 1.45) {
-          // Lower courier arrow resistance: 18 damage per arrow hit!
-          this.damagePlayer(18);
+        if (dx * dx + dy * dy + dz * dz < 1.25 * 1.25) {
+          // Balanced arrow damage (11 HP per hit)
+          this.damagePlayer(11);
           remove = true;
         }
       } else if (!remove && !p.fromEnemy) {
@@ -1935,9 +2097,16 @@ export class RoyalRoadGameEngine {
 
   private requestPointerLock(): void {
     try {
-      const el = this.renderer.domElement;
+      const nav = navigator as Navigator & { userActivation?: { isActive: boolean } };
+      if (nav.userActivation && !nav.userActivation.isActive) return;
+      const el = this.renderer.domElement as HTMLCanvasElement & {
+        requestPointerLock?: () => Promise<void> | void;
+      };
       if (document.pointerLockElement !== el && el.requestPointerLock) {
-        el.requestPointerLock();
+        const res = el.requestPointerLock();
+        if (res && typeof (res as Promise<void>).catch === 'function') {
+          (res as Promise<void>).catch(() => {});
+        }
       }
     } catch {
       // ignore in restricted environments
