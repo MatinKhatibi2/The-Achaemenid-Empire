@@ -6,11 +6,14 @@ import {
   createDoubleBullColumn,
   createImmortalHonorGuard,
   createRoadObstacleMesh,
+  createSatrapOfSardis,
+  createWingedSunRelief,
   type ChaparkhanehInstance,
   type DaricSealShowcase,
   type DariusDispatchRig,
   type ObstacleKind,
   type RoyalRoadPalette,
+  type SatrapRig,
 } from './royalRoadModels';
 import type { RoyalRoadTextures } from './royalRoadTextures';
 import type { RoyalBranch } from './types';
@@ -108,6 +111,7 @@ export interface RoyalRoadWorld {
   obstacles: RoadObstacle[];
   showcase: DaricSealShowcase;
   darius: DariusDispatchRig;
+  satrap: SatrapRig;
   waterMeshes: THREE.Mesh[];
   worldBanners: THREE.Mesh[];
   sardisTorches: THREE.Sprite[];
@@ -290,38 +294,149 @@ export function buildRoyalRoadWorld(
     gate.add(goldFrieze);
 
     if (isSardis) {
-      // Iconic Achaemenid Double-Bull Columns & Welcoming Persian Immortals at the Gate of Sardis
+      // Iconic Achaemenid Double-Bull Columns flanking the outer Gate of Sardis
       for (const sx of [-1, 1]) {
         const col = createDoubleBullColumn(12.2, pal);
         col.position.set(sx * 7.6, 0, 5.2);
         gate.add(col);
-
-        const guard = createImmortalHonorGuard(pal, tx, true);
-        guard.group.position.set(sx * 5.6, 0, -9.5);
-        guard.group.rotation.y = sx > 0 ? -Math.PI * 0.16 : Math.PI * 0.16;
-        gate.add(guard.group);
-        if (guard.bannerCloth) worldBanners.push(guard.bannerCloth);
       }
 
-      // Lydian Acropolis Cliff & Citadel rising majestically behind the Gate of Sardis
-      const acropolis = new THREE.Mesh(new THREE.ConeGeometry(54, 48, 7), pal.rock);
-      acropolis.position.set(0, 22, -74);
+      // Grand Achaemenid Satrapal Palace Courtyard of Sardis (کاخ ساتراپ سارد) directly behind the Gate!
+      const plaza = new THREE.Mesh(new THREE.BoxGeometry(44, 0.25, 58), pal.flagstone);
+      plaza.position.set(0, -0.05, -28);
+      plaza.receiveShadow = true;
+      gate.add(plaza);
+
+      // Crimson & gold imperial reception carpet leading straight from the Gate to the Satrap's Apadana Dais
+      const runner = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.06, 32), pal.crimson);
+      runner.position.set(0, 0.1, -15);
+      gate.add(runner);
+      for (const sx of [-2.95, 2.95]) {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 32), pal.gold);
+        trim.position.set(sx, 0.1, -15);
+        gate.add(trim);
+      }
+
+      // Monumental Persepolis-style Stepped Apadana Palace Terrace & Back Sanctuary Wall (at local z = -34 -> world z = -1580)
+      const terrace1 = new THREE.Mesh(new THREE.BoxGeometry(30, 0.7, 16), pal.adobeTrim);
+      terrace1.position.set(0, 0.35, -34);
+      terrace1.receiveShadow = true;
+      gate.add(terrace1);
+
+      const terrace2 = new THREE.Mesh(new THREE.BoxGeometry(24, 0.65, 11.5), pal.adobeTrim);
+      terrace2.position.set(0, 1.02, -35);
+      terrace2.receiveShadow = true;
+      gate.add(terrace2);
+
+      // Carved limestone back palace facade wall with lapis & gold frieze + Winged Sun-Disc Relief!
+      const palaceBack = new THREE.Mesh(new THREE.BoxGeometry(28, 12.8, 3.2), pal.adobe);
+      palaceBack.position.set(0, 6.9, -41.5);
+      palaceBack.castShadow = true;
+      gate.add(palaceBack);
+
+      const lapisBand = new THREE.Mesh(new THREE.BoxGeometry(28.3, 1.15, 3.35), pal.lapis);
+      lapisBand.position.set(0, 11.4, -41.5);
+      gate.add(lapisBand);
+
+      const goldRoofTrim = new THREE.Mesh(new THREE.BoxGeometry(29.2, 0.65, 3.8), pal.gold);
+      goldRoofTrim.position.set(0, 13.4, -41.5);
+      gate.add(goldRoofTrim);
+
+      // Crowned with Persepolis Crenellations along the palace roof
+      for (let mx = -12.8; mx <= 12.8; mx += 2.13) {
+        const mer = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.7), pal.adobeTrim);
+        mer.position.set(mx, 14.2, -39.9);
+        gate.add(mer);
+      }
+
+      // Giant Sculpted Gilded Winged Sun-Disc / Faravahar Relief centered on the Sardis Apadana Facade!
+      const wingedSun = createWingedSunRelief(pal);
+      wingedSun.position.set(0, 9.2, -39.7);
+      wingedSun.scale.setScalar(1.38);
+      gate.add(wingedSun);
+
+      // Six towering Achaemenid Double-Bull Apadana Columns framing the Satrapal Court!
+      for (const sx of [-1, 1]) {
+        for (const cz of [-14, -23, -31]) {
+          const apCol = createDoubleBullColumn(cz === -31 ? 11.8 : 10.6, pal);
+          apCol.position.set(sx * (cz === -31 ? 7.8 : 9.4), cz === -31 ? 0.7 : 0, cz);
+          gate.add(apCol);
+        }
+
+        // Flanking Palace Square Derafsh Shahbaz imperial banners on back wall
+        const wallBanner = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), bannerMat);
+        wallBanner.position.set(sx * 9.8, 7.6, -39.75);
+        gate.add(wallBanner);
+        worldBanners.push(wallBanner);
+
+        // Two pairs of Persian Immortal Honor Guards lining the royal reception carpet
+        for (const gz of [-11.5, -20.5]) {
+          const guard = createImmortalHonorGuard(pal, tx, gz === -20.5);
+          guard.group.position.set(sx * 5.2, 0, gz);
+          guard.group.rotation.y = sx > 0 ? -Math.PI * 0.42 : Math.PI * 0.42;
+          gate.add(guard.group);
+          if (guard.bannerCloth) worldBanners.push(guard.bannerCloth);
+        }
+
+        // Blazing Achaemenid Fire-Altars illuminating the courtyard!
+        for (const fz of [-15.5, -26.5]) {
+          const altarBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 1.5), pal.adobeTrim);
+          altarBase.position.set(sx * 6.4, 0.22, fz);
+          gate.add(altarBase);
+          const altarShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.5, 8), pal.adobeTrim);
+          altarShaft.position.set(sx * 6.4, 1.15, fz);
+          gate.add(altarShaft);
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.46, 0.55, 10), pal.bronze);
+          bowl.position.set(sx * 6.4, 2.1, fz);
+          gate.add(bowl);
+          const fGlow = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: tx.glow,
+              color: 0xffb342,
+              transparent: true,
+              opacity: 0.95,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+            })
+          );
+          fGlow.position.set(sx * 6.4, 3.05, fz);
+          fGlow.scale.set(3.4, 3.4, 1);
+          gate.add(fGlow);
+          sardisTorches.push(fGlow);
+        }
+      }
+
+      // Carved Royal Marble Pedestal in front of the Satrap (world z = -1570) where the Seal & Daric gleam
+      const pedBase = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 2.2), pal.adobeTrim);
+      pedBase.position.set(0, 0.92, -24.5);
+      gate.add(pedBase);
+      const pedShaft = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.25, 1.5), pal.lapis);
+      pedShaft.position.set(0, 1.75, -24.5);
+      gate.add(pedShaft);
+      const pedTop = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.22, 1.8), pal.gold);
+      pedTop.position.set(0, 2.48, -24.5);
+      gate.add(pedTop);
+
+      // Lydian Acropolis Cliff & Citadel rising majestically behind the Sardis Apadana Palace
+      const acropolis = new THREE.Mesh(new THREE.ConeGeometry(62, 54, 7), pal.rock);
+      acropolis.position.set(0, 24, -92);
       gate.add(acropolis);
 
-      const citadelKeep = new THREE.Mesh(new THREE.BoxGeometry(26, 12, 18), pal.adobeTrim);
-      citadelKeep.position.set(0, 46, -74);
+      const citadelKeep = new THREE.Mesh(new THREE.BoxGeometry(28, 12, 18), pal.adobeTrim);
+      citadelKeep.position.set(0, 51, -92);
       gate.add(citadelKeep);
-
-      // Golden finish reception plaza beyond Sardis gate
-      const plaza = new THREE.Mesh(new THREE.BoxGeometry(38, 0.25, 48), pal.flagstone);
-      plaza.position.set(0, -0.05, -24);
-      gate.add(plaza);
     }
 
     scene.add(gate);
   };
   buildImperialGate(26, false);
   buildImperialGate(-1546, true);
+
+  // Satrap Artaphernes of Sardis standing proudly on the stepped Apadana terrace (world z = -1577.5)
+  const satrap = createSatrapOfSardis(pal);
+  satrap.root.position.set(0, 1.36, -1577.5);
+  satrap.root.rotation.y = 0; // Faces +Z toward the arriving Royal Courier!
+  scene.add(satrap.root);
 
   // 4B. Susa Royal Dispatch Dais — King Darius the Great personally hands the Royal Cylinder Seal & Gold Daric to the Courier!
   // Positioned cleanly on the left flank of Susa Plaza (x = -5.6, z = 6.2) so it never obstructs riding forward along -Z.
@@ -562,7 +677,7 @@ export function buildRoyalRoadWorld(
     scene.add(msMesh);
   }
 
-  // 7. Jumpable Road Obstacles (Heavier on Left Storm Pass, lighter on Right Ambush Road, plus main road tests)
+  // 7. Strictly Natural Jumpable Road Hazards (storm-felled logs, fallen boulders & mountain rockslides — zero man-made barriers!)
   const obstacles: RoadObstacle[] = [];
   let nextObsId = 1;
   const addObstacle = (x: number, z: number, kind: ObstacleKind) => {
@@ -573,8 +688,8 @@ export function buildRoyalRoadWorld(
       id: nextObsId++,
       x,
       z,
-      halfW: kind === 'boulder' ? 1.9 : 2.35,
-      height: kind === 'barricade' ? 1.05 : 0.95,
+      halfW: kind === 'boulder' ? 1.95 : 2.35,
+      height: kind === 'rockslide' ? 1.0 : 0.95,
       kind,
       mesh,
       cleared: false,
@@ -582,45 +697,45 @@ export function buildRoyalRoadWorld(
     });
   };
 
-  // Intro practice log on Susa main road
+  // Intro natural fallen tree trunk on Susa main road
   addObstacle(0, -56, 'log');
 
-  // Fork 1 (Elamite Plains): Storm Pass (Left x = -12) has 4 obstacles; Caravan Road (Right x = +12) has 1 barricade
+  // Fork 1 (Elamite Plains): Storm Pass (Left x = -12) has 4 natural hazards; Caravan Road (Right x = +12) has 1 fallen boulder
   addObstacle(-12.2, -158, 'boulder');
   addObstacle(-11.4, -196, 'log');
-  addObstacle(-13.0, -234, 'boulder');
-  addObstacle(-11.8, -268, 'barricade');
-  addObstacle(12.0, -214, 'barricade');
+  addObstacle(-13.0, -234, 'rockslide');
+  addObstacle(-11.8, -268, 'boulder');
+  addObstacle(12.0, -214, 'boulder');
 
   // Zagros Main Approach
   addObstacle(-1.2, -422, 'log');
-  addObstacle(1.0, -492, 'boulder');
+  addObstacle(1.0, -492, 'rockslide');
 
-  // Fork 2 (Zagros Rainstorm): Storm Pass (Left x = -12) has 5 obstacles; Caravan Road (Right x = +12) has 2
-  addObstacle(-11.8, -574, 'boulder');
+  // Fork 2 (Zagros Rainstorm): Storm Pass (Left x = -12) has 5 natural hazards; Caravan Road (Right x = +12) has 2
+  addObstacle(-11.8, -574, 'rockslide');
   addObstacle(-12.6, -612, 'log');
   addObstacle(-11.2, -650, 'boulder');
-  addObstacle(-12.4, -692, 'barricade');
+  addObstacle(-12.4, -692, 'rockslide');
   addObstacle(-11.6, -732, 'log');
-  addObstacle(11.8, -622, 'barricade');
+  addObstacle(11.8, -622, 'boulder');
   addObstacle(12.6, -708, 'log');
 
-  // Fork 3 (Anatolian Night Fog): Storm Pass (Left x = -12) has 5 obstacles; Caravan Road (Right x = +12) has 2
-  addObstacle(-12.0, -1004, 'barricade');
+  // Fork 3 (Anatolian Night Fog): Storm Pass (Left x = -12) has 5 natural hazards; Caravan Road (Right x = +12) has 2
+  addObstacle(-12.0, -1004, 'rockslide');
   addObstacle(-11.2, -1042, 'log');
   addObstacle(-12.8, -1082, 'boulder');
-  addObstacle(-11.6, -1122, 'barricade');
+  addObstacle(-11.6, -1122, 'rockslide');
   addObstacle(-12.2, -1158, 'log');
-  addObstacle(12.2, -1056, 'barricade');
-  addObstacle(11.6, -1138, 'barricade');
+  addObstacle(12.2, -1056, 'log');
+  addObstacle(11.6, -1138, 'boulder');
 
-  // Final Sardis Dawn Sprint barricades
-  addObstacle(0.4, -1352, 'barricade');
+  // Final Sardis Dawn Sprint natural stormfall hazards
+  addObstacle(0.4, -1352, 'boulder');
   addObstacle(-0.8, -1445, 'log');
 
-  // 8. 3D Gold Daric Coin & Darius Cylinder Seal Victory Showcase (beyond Sardis Gate)
+  // 8. 3D Gold Daric Coin & Darius Cylinder Seal Showcase hovering directly above the Sardis Palace Pedestal!
   const showcase = createDaricAndSealShowcase(pal, tx);
-  showcase.group.position.set(0, 3.6, -1566);
+  showcase.group.position.set(0, 4.15, -1570.5);
   scene.add(showcase.group);
 
   return {
@@ -628,6 +743,7 @@ export function buildRoyalRoadWorld(
     obstacles,
     showcase,
     darius,
+    satrap,
     waterMeshes,
     worldBanners,
     sardisTorches,

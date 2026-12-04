@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { ROYAL_ROAD_STRINGS } from '../game/royalRoadI18n';
 import type { Language } from '../game/types';
 
@@ -8,236 +8,170 @@ interface RoyalRoadMapCanvasProps {
   language: Language;
 }
 
+// Exact coordinates on the 1280x960 historical Achaemenid Empire map (image_179b1f3c.png)
+// tracing the real dashed Royal Road from Susa to Sardis.
+const ROUTE_POINTS: Array<[number, number]> = [
+  [640, 531], // Susa
+  [618, 510], // Elamite foothills
+  [580, 505], // Chaparkhaneh I (West of Ecbatana)
+  [557, 474], // Zagros / Tigris Valley
+  [531, 434], // Chaparkhaneh II (Northern Mesopotamia)
+  [474, 425], // Upper Euphrates Crossing
+  [390, 420], // Cilician turn
+  [360, 375], // Chaparkhaneh III (Anatolian Plateau)
+  [315, 366], // Royal Road highland crest
+  [251, 377], // Lydia approach
+  [186, 390], // Sardis
+];
+
+const SEGMENT_LENGTHS: number[] = [];
+let TOTAL_ROUTE_LENGTH = 0;
+for (let i = 0; i < ROUTE_POINTS.length - 1; i++) {
+  const len = Math.hypot(
+    ROUTE_POINTS[i + 1][0] - ROUTE_POINTS[i][0],
+    ROUTE_POINTS[i + 1][1] - ROUTE_POINTS[i][1]
+  );
+  SEGMENT_LENGTHS.push(len);
+  TOTAL_ROUTE_LENGTH += len;
+}
+
+const FULL_PATH_D = ROUTE_POINTS.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+
+function sampleRoutePoint(progress: number): [number, number] {
+  let rem = TOTAL_ROUTE_LENGTH * Math.max(0, Math.min(1, progress));
+  for (let i = 0; i < SEGMENT_LENGTHS.length; i++) {
+    const [x0, y0] = ROUTE_POINTS[i];
+    const [x1, y1] = ROUTE_POINTS[i + 1];
+    if (rem >= SEGMENT_LENGTHS[i]) {
+      rem -= SEGMENT_LENGTHS[i];
+    } else {
+      const f = SEGMENT_LENGTHS[i] > 0 ? rem / SEGMENT_LENGTHS[i] : 0;
+      return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
+    }
+  }
+  return ROUTE_POINTS[ROUTE_POINTS.length - 1];
+}
+
 /**
  * Displays the authentic historical Achaemenid Empire & Royal Road map (image_179b1f3c.png)
- * with a glowing animated golden courier trail tracing the actual dashed Royal Road from Susa to Sardis.
+ * using a crisp DOM <img> + aligned 1280x960 SVG animated golden courier trail from Susa to Sardis.
  */
 export const RoyalRoadMapCanvas: React.FC<RoyalRoadMapCanvasProps> = ({
   visible,
   mapTime,
   language,
 }) => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [mapImg, setMapImg] = useState<HTMLImageElement | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const img = new Image();
-    img.onload = () => {
-      if (!cancelled) setMapImg(img);
-    };
-    img.src = `${import.meta.env.BASE_URL}assets/aistudio/image_179b1f3c.png`;
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!visible) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = Math.max(320, Math.floor(window.innerWidth));
-    const ch = Math.max(240, Math.floor(window.innerHeight));
-    if (canvas.width !== cw * dpr || canvas.height !== ch * dpr) {
-      canvas.width = cw * dpr;
-      canvas.height = ch * dpr;
-    }
-
-    ctx.save();
-    ctx.scale(dpr, dpr);
-
-    // Rich dark Achaemenid obsidian-lapis framing around the historical map
-    ctx.fillStyle = '#070c1b';
-    ctx.fillRect(0, 0, cw, ch);
-
-    if (mapImg && mapImg.naturalWidth > 0) {
-      // Fit the real historical map cleanly inside the viewport with breathing room for subtitles at bottom
-      const padX = Math.max(20, cw * 0.04);
-      const padTop = Math.max(20, ch * 0.04);
-      const padBottom = Math.max(96, ch * 0.14);
-      const availW = Math.max(260, cw - padX * 2);
-      const availH = Math.max(180, ch - padTop - padBottom);
-      const imgAspect = mapImg.naturalWidth / mapImg.naturalHeight;
-
-      let drawW = availW;
-      let drawH = drawW / imgAspect;
-      if (drawH > availH) {
-        drawH = availH;
-        drawW = drawH * imgAspect;
-      }
-      const dx = (cw - drawW) * 0.5;
-      const dy = padTop + (availH - drawH) * 0.5;
-
-      // Antique gold architectural frame around the historical map
-      ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.75)';
-      ctx.shadowBlur = 28;
-      ctx.fillStyle = '#121828';
-      ctx.fillRect(dx - 8, dy - 8, drawW + 16, drawH + 16);
-      ctx.restore();
-
-      // Draw authentic historical Achaemenid Empire map
-      ctx.save();
-      ctx.filter = 'contrast(1.04) saturate(1.06) sepia(0.08)';
-      ctx.drawImage(mapImg, dx, dy, drawW, drawH);
-      ctx.restore();
-
-      // Subtle warm vignette around edges of the map for dramatic focus
-      const vig = ctx.createRadialGradient(
-        dx + drawW * 0.36,
-        dy + drawH * 0.46,
-        drawW * 0.12,
-        dx + drawW * 0.5,
-        dy + drawH * 0.5,
-        drawW * 0.68
-      );
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(8, 12, 24, 0.32)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(dx, dy, drawW, drawH);
-
-      // Double gold frame border
-      ctx.strokeStyle = 'rgba(232, 188, 78, 0.82)';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(dx - 5, dy - 5, drawW + 10, drawH + 10);
-      ctx.strokeStyle = 'rgba(232, 188, 78, 0.35)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(dx - 11, dy - 11, drawW + 22, drawH + 22);
-
-      // Exact normalized coordinates matching the dashed Royal Road on image_179b1f3c.png (Susa -> Sardis)
-      const normRoute: Array<[number, number]> = [
-        [0.500, 0.553], // Susa
-        [0.483, 0.531], // Elamite foothills
-        [0.453, 0.526], // West of Ecbatana (Chaparkhaneh I)
-        [0.435, 0.494], // Zagros / Tigris Valley
-        [0.415, 0.452], // Northern Mesopotamia (Chaparkhaneh II)
-        [0.370, 0.443], // Upper Euphrates Crossing
-        [0.305, 0.437], // Cilician Gates turn
-        [0.281, 0.391], // Anatolian Plateau (Chaparkhaneh III)
-        [0.246, 0.381], // Royal Road highland crest
-        [0.196, 0.393], // Phrygia / Lydia approach
-        [0.145, 0.406], // Sardis
-      ];
-
-      const pts = normRoute.map(([nx, ny]) => [dx + nx * drawW, dy + ny * drawH] as [number, number]);
-      const segLens: number[] = [];
-      let totalLen = 0;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-        segLens.push(l);
-        totalLen += l;
-      }
-
-      // Animate glowing royal crimson-gold trail over the 10-second map briefing phase
-      const progress = Math.max(0, Math.min(1, (mapTime - 0.5) / 8.8));
-      let rem = totalLen * progress;
-      let curX = pts[0][0];
-      let curY = pts[0][1];
-
-      // Glowing golden highlight along the real dashed line
-      ctx.save();
-      ctx.strokeStyle = '#ffd859';
-      ctx.shadowColor = '#c81e1e';
-      ctx.shadowBlur = 14;
-      ctx.lineWidth = Math.max(3.5, drawW * 0.0046);
-      ctx.lineCap = 'round';
-      ctx.setLineDash([Math.max(8, drawW * 0.011), Math.max(5, drawW * 0.006)]);
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 0; i < segLens.length; i++) {
-        const [x0, y0] = pts[i];
-        const [x1, y1] = pts[i + 1];
-        if (rem >= segLens[i]) {
-          ctx.lineTo(x1, y1);
-          rem -= segLens[i];
-          curX = x1;
-          curY = y1;
-        } else {
-          const f = segLens[i] > 0 ? rem / segLens[i] : 0;
-          curX = x0 + (x1 - x0) * f;
-          curY = y0 + (y1 - y0) * f;
-          ctx.lineTo(curX, curY);
-          break;
-        }
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      // Highlight Susa origin, 3 Chaparkhaneh relay nodes, and Sardis destination
-      const stations: Array<{ pt: [number, number]; tReq: number; isEndpoint?: boolean }> = [
-        { pt: pts[0], tReq: 0, isEndpoint: true }, // Susa
-        { pt: pts[2], tReq: 0.24 }, // Chaparkhaneh I
-        { pt: pts[4], tReq: 0.48 }, // Chaparkhaneh II
-        { pt: pts[7], tReq: 0.74 }, // Chaparkhaneh III
-        { pt: pts[pts.length - 1], tReq: 0.96, isEndpoint: true }, // Sardis
-      ];
-
-      for (const st of stations) {
-        const lit = progress >= st.tReq;
-        const r = st.isEndpoint ? Math.max(5.5, drawW * 0.0065) : Math.max(4.2, drawW * 0.005);
-        ctx.beginPath();
-        ctx.arc(st.pt[0], st.pt[1], r, 0, Math.PI * 2);
-        ctx.fillStyle = lit ? (st.isEndpoint ? '#b91c1c' : '#f59e0b') : 'rgba(42, 24, 12, 0.75)';
-        ctx.fill();
-        ctx.strokeStyle = '#fff1b3';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-
-      // Pulsing Royal Courier beacon moving along the Royal Road
-      if (progress > 0.01) {
-        const pulse = Math.max(9, drawW * 0.012) + Math.sin(mapTime * 9) * 3;
-        ctx.beginPath();
-        ctx.arc(curX, curY, pulse, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(220, 38, 38, 0.35)';
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(curX, curY, Math.max(5, drawW * 0.006), 0, Math.PI * 2);
-        ctx.fillStyle = '#ffe580';
-        ctx.fill();
-        ctx.strokeStyle = '#991b1b';
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-      }
-
-      // Clean Persian / English title cartouche tucked neatly at bottom-left of the map frame
-      const str = ROYAL_ROAD_STRINGS[language];
-      const boxW = Math.min(410, drawW * 0.48);
-      const boxH = 62;
-      const bx = dx + 16;
-      const by = dy + drawH - boxH - 16;
-
-      ctx.fillStyle = 'rgba(9, 14, 30, 0.88)';
-      ctx.fillRect(bx, by, boxW, boxH);
-      ctx.strokeStyle = 'rgba(232, 188, 78, 0.75)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(bx, by, boxW, boxH);
-
-      ctx.fillStyle = '#f8de8b';
-      ctx.textAlign = language === 'fa' ? 'right' : 'left';
-      const txPos = language === 'fa' ? bx + boxW - 16 : bx + 16;
-      ctx.font = language === 'fa' ? 'bold 17px Vazirmatn, sans-serif' : 'bold 15px Cinzel, serif';
-      ctx.fillText(str.mapTitle, txPos, by + 27);
-      ctx.fillStyle = '#dfd0a6';
-      ctx.font = language === 'fa' ? '12px Vazirmatn, sans-serif' : '11px Georgia, serif';
-      ctx.fillText(str.mapSub, txPos, by + 48);
-    }
-
-    ctx.restore();
-  }, [visible, mapTime, language, mapImg]);
-
   if (!visible) return null;
 
+  const str = ROYAL_ROAD_STRINGS[language];
+  const isFa = language === 'fa';
+  const progress = Math.max(0, Math.min(1, (mapTime - 0.3) / 8.8));
+  const drawnLen = TOTAL_ROUTE_LENGTH * progress;
+  const [curX, curY] = sampleRoutePoint(progress);
+  const pulseR = 13 + Math.sin(mapTime * 9) * 3.5;
+
+  const stations: Array<{ pt: [number, number]; tReq: number; isEndpoint?: boolean }> = [
+    { pt: ROUTE_POINTS[0], tReq: 0, isEndpoint: true },
+    { pt: ROUTE_POINTS[2], tReq: 0.22 },
+    { pt: ROUTE_POINTS[4], tReq: 0.45 },
+    { pt: ROUTE_POINTS[7], tReq: 0.72 },
+    { pt: ROUTE_POINTS[ROUTE_POINTS.length - 1], tReq: 0.96, isEndpoint: true },
+  ];
+
   return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 w-full h-full z-15 pointer-events-none"
+    <div
+      className="fixed inset-0 z-[15] bg-[#070c1b] flex items-center justify-center pt-5 pb-28 px-5 sm:px-10 pointer-events-none"
       aria-label="Achaemenid Empire Royal Road Historical Map"
-    />
+    >
+      <div className="relative max-w-full max-h-full aspect-[4/3] w-auto h-full flex items-center justify-center border-2 border-[#e8bc4e]/85 shadow-[0_0_40px_rgba(0,0,0,0.85)] bg-[#121828]">
+        {/* Outer subtle architectural gold border */}
+        <div className="absolute -inset-2 border border-[#e8bc4e]/35 pointer-events-none" />
+
+        {/* Real Historical Achaemenid Empire & Royal Road Map */}
+        <img
+          src={`${import.meta.env.BASE_URL}assets/aistudio/image_179b1f3c.png`}
+          alt={str.mapTitle}
+          className="w-full h-full object-contain block select-none"
+          style={{ filter: 'contrast(1.04) saturate(1.06) sepia(0.06)' }}
+        />
+
+        {/* Pixel-aligned Animated Golden Royal Road Trail & Chaparkhaneh Relay Nodes */}
+        <svg
+          viewBox="0 0 1280 960"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <defs>
+            <filter id="royalRoadGlow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#b91c1c" floodOpacity="0.95" />
+            </filter>
+          </defs>
+
+          {/* Animated glowing golden dashed route tracing Susa -> Sardis */}
+          {progress > 0.005 && (
+            <>
+              <path
+                d={FULL_PATH_D}
+                fill="none"
+                stroke="#b91c1c"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={`${drawnLen} ${TOTAL_ROUTE_LENGTH + 40}`}
+                opacity="0.48"
+              />
+              <path
+                d={FULL_PATH_D}
+                fill="none"
+                stroke="#ffe066"
+                strokeWidth="5.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={`${drawnLen} ${TOTAL_ROUTE_LENGTH + 40}`}
+                filter="url(#royalRoadGlow)"
+              />
+            </>
+          )}
+
+          {/* Susa, 3 Chaparkhaneh Relay Fortresses & Sardis nodes */}
+          {stations.map((st, idx) => {
+            const lit = progress >= st.tReq;
+            const r = st.isEndpoint ? 8.5 : 6.2;
+            return (
+              <circle
+                key={idx}
+                cx={st.pt[0]}
+                cy={st.pt[1]}
+                r={r}
+                fill={lit ? (st.isEndpoint ? '#b91c1c' : '#f59e0b') : 'rgba(42,24,12,0.72)'}
+                stroke="#fff2ba"
+                strokeWidth="2.6"
+              />
+            );
+          })}
+
+          {/* Pulsing Royal Courier Beacon */}
+          {progress > 0.01 && (
+            <g>
+              <circle cx={curX} cy={curY} r={pulseR} fill="rgba(220,38,38,0.38)" />
+              <circle cx={curX} cy={curY} r="7.5" fill="#ffe580" stroke="#991b1b" strokeWidth="2.8" />
+            </g>
+          )}
+        </svg>
+
+        {/* Clean Persian / English Title Cartouche tucked at bottom-left */}
+        <div
+          dir={isFa ? 'rtl' : 'ltr'}
+          className={`absolute bottom-3 left-3 sm:bottom-4 sm:left-4 bg-[#090e1e]/90 border border-[#e8bc4e]/75 px-4 py-2.5 max-w-[85%] ${
+            isFa ? 'text-right font-persian' : 'text-left'
+          }`}
+        >
+          <div className={`${isFa ? 'text-sm sm:text-base font-bold' : 'font-display text-xs sm:text-sm font-bold tracking-wider'} text-[#f8de8b]`}>
+            {str.mapTitle}
+          </div>
+          <div className="text-[11px] sm:text-xs text-[#dfd0a6] mt-0.5">{str.mapSub}</div>
+        </div>
+      </div>
+    </div>
   );
 };

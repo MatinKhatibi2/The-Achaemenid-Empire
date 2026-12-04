@@ -1363,25 +1363,122 @@ export function createArrowMesh(pal: RoyalRoadPalette, enemy: boolean): THREE.Gr
   return g;
 }
 
-export type ObstacleKind = 'log' | 'barricade' | 'boulder';
+export type ObstacleKind = 'log' | 'boulder' | 'rockslide';
 
+/**
+ * Strictly natural road hazards along the Royal Road:
+ * storm-felled cedar/cypress tree trunks, fallen mountain boulders, and mountain rockslides.
+ */
 export function createRoadObstacleMesh(pal: RoyalRoadPalette, kind: ObstacleKind): THREE.Group {
   const g = new THREE.Group();
   if (kind === 'log') {
-    addPart(g, new THREE.CylinderGeometry(0.38, 0.44, 4.6, 10), pal.woodDark, 0, 0.4, 0, 0, 0, PI / 2);
-    addPart(g, new THREE.CylinderGeometry(0.12, 0.18, 1.3, 6), pal.wood, 1.1, 0.72, 0.2, 0, 0, -0.5);
-  } else if (kind === 'barricade') {
-    addPart(g, new THREE.BoxGeometry(4.4, 0.28, 0.28), pal.wood, 0, 0.82, 0);
-    for (const sx of [-1.6, 0, 1.6]) {
-      addPart(g, new THREE.CylinderGeometry(0.08, 0.1, 1.55, 7), pal.woodDark, sx, 0.65, 0, 0.48);
-      addPart(g, new THREE.CylinderGeometry(0.08, 0.1, 1.55, 7), pal.woodDark, sx, 0.65, 0, -0.48);
-    }
+    // Storm-felled tree trunk with natural broken limbs & foliage tufts
+    addPart(g, new THREE.CylinderGeometry(0.36, 0.46, 4.7, 10), pal.woodDark, 0, 0.4, 0, 0, 0.08, PI / 2);
+    addPart(g, new THREE.CylinderGeometry(0.11, 0.19, 1.45, 7), pal.wood, 1.15, 0.72, 0.24, 0.2, 0.1, -0.52);
+    addPart(g, new THREE.CylinderGeometry(0.1, 0.16, 1.15, 7), pal.wood, -1.25, 0.66, -0.18, -0.18, 0, 0.58);
+    addPart(g, new THREE.DodecahedronGeometry(0.45, 0), pal.cypress, 1.68, 0.96, 0.34);
+    addPart(g, new THREE.DodecahedronGeometry(0.38, 0), pal.cypress, -1.62, 0.85, -0.22);
+  } else if (kind === 'rockslide') {
+    // Natural jagged mountain rockfall & fallen crag cluster
+    const center = addPart(g, new THREE.DodecahedronGeometry(0.95, 1), pal.rock, 0, 0.56, 0, 0.2, 0.4, 0.1);
+    center.scale.set(1.45, 0.86, 1.1);
+    const left = addPart(g, new THREE.DodecahedronGeometry(0.68, 1), pal.rock, -1.35, 0.42, 0.18, 0.3, 1.1, 0.2);
+    left.scale.set(1.2, 0.82, 0.95);
+    const right = addPart(g, new THREE.DodecahedronGeometry(0.72, 1), pal.rock, 1.32, 0.45, -0.16, 0.1, 2.0, 0.3);
+    right.scale.set(1.15, 0.85, 1.0);
+    addPart(g, new THREE.DodecahedronGeometry(0.36, 0), pal.rock, -0.55, 0.24, 0.62);
+    addPart(g, new THREE.DodecahedronGeometry(0.34, 0), pal.rock, 0.65, 0.22, -0.58);
   } else {
-    const rockMain = addPart(g, new THREE.DodecahedronGeometry(0.92, 1), pal.rock, 0, 0.56, 0);
-    rockMain.scale.set(1.5, 0.82, 1.05);
-    addPart(g, new THREE.DodecahedronGeometry(0.58, 1), pal.rock, 1.05, 0.36, 0.25);
+    // Fallen limestone boulder & smaller stones
+    const rockMain = addPart(g, new THREE.DodecahedronGeometry(0.94, 1), pal.rock, 0, 0.56, 0);
+    rockMain.scale.set(1.52, 0.84, 1.06);
+    addPart(g, new THREE.DodecahedronGeometry(0.56, 1), pal.rock, 1.08, 0.35, 0.24);
+    addPart(g, new THREE.DodecahedronGeometry(0.42, 0), pal.rock, -0.96, 0.28, -0.22);
   }
   return g;
+}
+
+/**
+ * Sculpted Gilded Achaemenid Winged Sun-Disc / Faravahar Architectural Relief
+ * crowning the Apadana Palace portico of Sardis.
+ */
+export function createWingedSunRelief(pal: RoyalRoadPalette): THREE.Group {
+  const g = new THREE.Group();
+  // Central solar ring & royal figure silhouette
+  addPart(g, new THREE.TorusGeometry(0.72, 0.12, 10, 24), pal.gold, 0, 0, 0, 0, 0, 0, false);
+  addPart(g, new THREE.CylinderGeometry(0.24, 0.28, 0.88, 10), pal.gold, 0, 0.52, 0, 0, 0, 0, false);
+  addPart(g, new THREE.CylinderGeometry(0.26, 0.24, 0.28, 10), pal.lapis, 0, 1.08, 0, 0, 0, 0, false);
+  // Sweeping layered wings
+  for (const s of [-1, 1]) {
+    addPart(g, new THREE.BoxGeometry(3.4, 0.26, 0.16), pal.gold, s * 2.2, 0.36, 0, 0, 0, s * 0.04, false);
+    addPart(g, new THREE.BoxGeometry(3.0, 0.22, 0.15), pal.lapis, s * 2.0, 0.06, 0, 0, 0, s * 0.02, false);
+    addPart(g, new THREE.BoxGeometry(2.5, 0.22, 0.14), pal.gold, s * 1.75, -0.22, 0, 0, 0, -s * 0.03, false);
+    // Flowing lower tendrils
+    addPart(g, new THREE.TorusGeometry(0.85, 0.07, 6, 16, PI * 0.65), pal.gold, s * 1.15, -0.78, 0, 0, 0, s > 0 ? -0.4 : PI + 0.4, false);
+  }
+  // Fanned tail feathers
+  addPart(g, new THREE.CylinderGeometry(0.32, 0.95, 0.92, 8), pal.gold, 0, -0.82, 0, 0, 0, 0, false);
+  return g;
+}
+
+/**
+ * Satrap Artaphernes of Sardis (Brother of Darius) awaiting the Royal Decree in the Sardis Apadana Courtyard.
+ */
+export interface SatrapRig {
+  root: THREE.Group;
+  rightArm: THREE.Group;
+}
+
+export function createSatrapOfSardis(pal: RoyalRoadPalette): SatrapRig {
+  const root = new THREE.Group();
+
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), pal.contactShadow);
+  shadow.rotation.x = -PI / 2;
+  shadow.position.y = 0.03;
+  root.add(shadow);
+
+  // Pleated Lapis-Blue & Gold Satrapal Kandys Robe with crimson imperial mantle
+  addPart(root, new THREE.CylinderGeometry(0.35, 0.58, 1.62, 16), pal.lapis, 0, 0.82, 0);
+  addPart(root, new THREE.CylinderGeometry(0.57, 0.59, 0.1, 16), pal.gold, 0, 0.09, 0);
+  addPart(root, new THREE.BoxGeometry(0.14, 1.46, 0.06), pal.crimson, 0, 0.82, 0.41);
+  addPart(root, new THREE.BoxGeometry(0.06, 1.46, 0.07), pal.gold, 0, 0.82, 0.42);
+  addPart(root, new THREE.CylinderGeometry(0.41, 0.41, 0.15, 16), pal.gold, 0, 1.14, 0);
+  addPart(
+    root,
+    new THREE.CylinderGeometry(0.4, 0.62, 1.44, 16, 1, true, PI * 0.48, PI * 1.04),
+    pal.crimson,
+    0,
+    0.94,
+    -0.08
+  );
+  addPart(root, new THREE.TorusGeometry(0.37, 0.042, 8, 18), pal.gold, 0, 1.65, 0, PI / 2);
+
+  // Sculpted face, curled Persian beard & fluted crimson-gold satrapal tiara
+  addPart(root, new THREE.SphereGeometry(0.21, 14, 12), pal.skin, 0, 1.92, 0);
+  addPart(root, new THREE.BoxGeometry(0.045, 0.07, 0.05), pal.skin, 0, 1.91, 0.2);
+  addPart(root, new THREE.BoxGeometry(0.23, 0.28, 0.14), pal.beard, 0, 1.75, 0.13);
+  addPart(root, new THREE.CylinderGeometry(0.22, 0.21, 0.3, 14), pal.crimson, 0, 2.18, 0);
+  addPart(root, new THREE.TorusGeometry(0.215, 0.036, 8, 16), pal.gold, 0, 2.08, 0, PI / 2);
+  addPart(root, new THREE.CylinderGeometry(0.23, 0.22, 0.08, 14), pal.gold, 0, 2.34, 0);
+
+  // Left arm holding gilded staff of satrapal authority
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.42, 1.56, 0);
+  addPart(leftArm, new THREE.CylinderGeometry(0.095, 0.08, 0.66, 10), pal.lapis, 0, -0.32, 0.08, -0.35);
+  addPart(leftArm, new THREE.SphereGeometry(0.08, 10, 8), pal.skin, 0, -0.62, 0.18);
+  addPart(leftArm, new THREE.CylinderGeometry(0.03, 0.032, 2.35, 8), pal.gold, -0.05, -0.45, 0.22);
+  addPart(leftArm, new THREE.SphereGeometry(0.085, 10, 8), pal.gold, -0.05, 0.78, 0.22);
+  root.add(leftArm);
+
+  // Articulated right arm reaching forward in salute to accept the Royal Decree
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.42, 1.58, 0);
+  addPart(rightArm, new THREE.CylinderGeometry(0.095, 0.08, 0.66, 10), pal.lapis, 0, -0.32, 0.06, -0.25);
+  addPart(rightArm, new THREE.TorusGeometry(0.085, 0.022, 6, 12), pal.gold, 0, -0.6, 0.14, PI / 2);
+  addPart(rightArm, new THREE.SphereGeometry(0.08, 10, 8), pal.skin, 0, -0.66, 0.16);
+  root.add(rightArm);
+
+  return { root, rightArm };
 }
 
 export interface DaricSealShowcase {
@@ -1393,6 +1490,7 @@ export interface DaricSealShowcase {
 
 /**
  * Floating 3D Real-Photo Gold Daric Coin (image_a16d7b1b.png) + Real-Photo Darius Cylinder Seal (image_3acdaf29.png)
+ * elevated above a carved Achaemenid marble altar pedestal inside the Satrapal Palace of Sardis!
  */
 export function createDaricAndSealShowcase(
   pal: RoyalRoadPalette,

@@ -127,14 +127,17 @@ export class RoyalRoadGameEngine {
   private gallopPhase = 0;
   private hoofTimer = 0;
 
-  // Courier vitality, horse stamina, weapons & relays
+  // Courier vitality, horse stamina (with progressive distance fatigue requiring Chaparkhaneh swaps), weapons & relays
   private hp = 100;
   private readonly maxHp = 100;
-  private horseStamina = 100;
-  private readonly horseMaxStamina = 100;
+  private readonly chaparkhanehHeal = 40;
+  private timeSinceDamage = 10;
+  private horseStamina = 75;
+  private readonly horseMaxStamina = 75;
+  private horseFatigue = 0; // Gradually caps effective horse stamina until swapped at a Chaparkhaneh!
   private horseWinded = false;
-  private arrows = 24;
-  private readonly maxArrows = 24;
+  private arrows = 16;
+  private readonly maxArrows = 16;
   private daricCount = 0;
   private kills = 0;
   private checkpointIndex = 0;
@@ -443,9 +446,9 @@ export class RoyalRoadGameEngine {
 
   public triggerJump(): void {
     if (this.mode !== 'play') return;
-    if (this.jumpY <= 0.05 && this.horseStamina >= 8) {
+    if (this.jumpY <= 0.05 && this.horseStamina >= 13) {
       this.jumpVel = 9.0;
-      this.horseStamina = Math.max(0, this.horseStamina - 7);
+      this.horseStamina = Math.max(0, this.horseStamina - 13);
       this.audio.playStep(true, true, false);
     }
   }
@@ -461,9 +464,11 @@ export class RoyalRoadGameEngine {
 
     this.relaysSwapped++;
     this.applyHorseCoat(ch.nextCoatIndex);
+    this.horseFatigue = 0; // Fresh Nisaean horse clears all fatigue!
     this.horseStamina = this.horseMaxStamina;
     this.horseWinded = false;
-    this.hp = this.maxHp;
+    this.hp = Math.min(this.maxHp, this.hp + this.chaparkhanehHeal); // Chaparkhaneh relay restores a fixed +40 HP
+    this.timeSinceDamage = 10;
     this.arrows = this.maxArrows;
     this.scrollShowTimer = 1.45;
 
@@ -483,14 +488,18 @@ export class RoyalRoadGameEngine {
 
   public triggerHorn(): void {
     if (this.mode !== 'play' || this.hornCooldown > 0) return;
-    this.hornBoostTimer = 3.6;
-    this.hornCooldown = 12.0;
+    this.hornBoostTimer = 2.8;
+    this.hornCooldown = 16.0;
     this.horseWinded = false;
-    this.horseStamina = Math.min(this.horseMaxStamina, this.horseStamina + 20);
+    this.horseStamina = Math.min(this.getEffectiveMaxStamina(), this.horseStamina + 14);
     this.audio.playWarHorn();
     this.flashScreen(true, 0.42);
     this.showCallout(ROYAL_ROAD_STRINGS[this.language].callouts.hornBlown, 1.9);
     this.emitHud();
+  }
+
+  private getEffectiveMaxStamina(): number {
+    return Math.max(38, this.horseMaxStamina - this.horseFatigue);
   }
 
   private enterActiveGameplay(): void {
@@ -542,6 +551,8 @@ export class RoyalRoadGameEngine {
     this.camPitch = -0.04;
 
     this.hp = this.maxHp;
+    this.timeSinceDamage = 10;
+    this.horseFatigue = 0;
     this.horseStamina = this.horseMaxStamina;
     this.horseWinded = false;
     this.arrows = this.maxArrows;
@@ -557,6 +568,7 @@ export class RoyalRoadGameEngine {
     this.dariusHandedOff = checkpointIdx > 0;
     this.world.darius.giftGroup.visible = checkpointIdx === 0;
     this.world.darius.rightArm.rotation.x = 0;
+    this.world.satrap.rightArm.rotation.x = 0;
     this.announcedFork.clear();
     this.announcedNarration.clear();
 
@@ -596,7 +608,7 @@ export class RoyalRoadGameEngine {
       rig.root.position.set(x, 0, spawnZ);
       rig.root.rotation.y = 0; // Faces +Z (straight toward the oncoming courier!)
       this.scene.add(rig.root);
-      const maxHp = role === 'captain' ? 120 : role === 'lancer' ? 46 : 38;
+      const maxHp = role === 'captain' ? 190 : role === 'lancer' ? 72 : 56;
       this.mountedEnemies.push({
         id: this.nextEnemyId++,
         role,
@@ -609,9 +621,9 @@ export class RoyalRoadGameEngine {
         maxHp,
         alive: true,
         spawnZ,
-        joustOffset: offsetX >= 0 ? 2.15 : -2.15,
+        joustOffset: offsetX >= 0 ? 1.95 : -1.95,
         state: 'idle',
-        attackCd: 1.0 + Math.random() * 0.8,
+        attackCd: 0.65 + Math.random() * 0.6,
         flashTimer: 0,
         fallTimer: 0,
         animPhase: Math.random() * Math.PI * 2,
@@ -630,64 +642,89 @@ export class RoyalRoadGameEngine {
         x,
         y,
         z,
-        hp: 30,
-        maxHp: 30,
+        hp: 44,
+        maxHp: 44,
         alive: true,
-        shootCd: 1.5 + Math.random() * 1.2,
+        shootCd: 0.9 + Math.random() * 0.7,
         flashTimer: 0,
         fallTimer: 0,
         branch,
       });
     };
 
-    // Main Susa Outskirts scout
-    addMounted(-78, 3.2, 'lancer', 3.0, -7, 'main');
+    // Main Susa Outskirts: vanguard scouting pair
+    addMounted(-78, 3.0, 'lancer', 2.4, -7, 'main');
+    addMounted(-92, -3.2, 'archer', -2.4, -10, 'main');
 
-    // Fork 1 (Elamite Plains): Left Storm Pass (1 mounted + 1 archer) vs Right Ambush Road (3 mounted + 2 archers)
-    addMounted(-205, -10.5, 'archer', 2.8, -11, 'weather');
-    addRoadside(-18.5, 0.6, -245, 'weather');
+    // Fork 1 (Elamite Plains): Left Storm Pass (2 mounted + 2 archers) vs Right Ambush Road (5 mounted + 3 archers)
+    addMounted(-186, -13.6, 'lancer', -2.2, -6, 'weather');
+    addMounted(-246, -10.2, 'archer', 2.4, -11, 'weather');
+    addRoadside(-18.5, 0.7, -212, 'weather');
+    addRoadside(-18.5, 0.7, -266, 'weather');
 
-    addMounted(-168, 10.2, 'lancer', -2.8, -6, 'ambush');
-    addMounted(-218, 14.2, 'archer', 3.2, -12, 'ambush');
-    addMounted(-258, 11.2, 'lancer', -2.6, -5, 'ambush');
-    addRoadside(18.6, 0.8, -192, 'ambush');
-    addRoadside(18.6, 0.8, -248, 'ambush');
+    addMounted(-156, 10.2, 'lancer', -2.2, -6, 'ambush');
+    addMounted(-184, 14.4, 'archer', 2.5, -12, 'ambush');
+    addMounted(-218, 10.6, 'lancer', -2.2, -5, 'ambush');
+    addMounted(-248, 14.2, 'archer', 2.5, -10, 'ambush');
+    addMounted(-274, 11.4, 'lancer', -2.2, -5, 'ambush');
+    addRoadside(18.6, 0.8, -174, 'ambush');
+    addRoadside(18.6, 0.8, -228, 'ambush');
+    addRoadside(18.6, 0.8, -268, 'ambush');
 
-    // Zagros Main Approach & Tigris Bridge
-    addMounted(-430, -2.5, 'lancer', -3.0, -6, 'main');
-    addMounted(-485, 2.8, 'archer', 3.2, -11, 'main');
+    // Zagros Main Approach & Tigris Bridge Raiders
+    addMounted(-426, -2.8, 'lancer', -2.4, -6, 'main');
+    addMounted(-446, 2.8, 'archer', 2.4, -11, 'main');
+    addMounted(-492, -1.8, 'lancer', -2.2, -6, 'main');
+    addRoadside(8.4, 0.9, -472, 'main');
 
-    // Fork 2 (Zagros Rainstorm): Left Storm Pass (2 mounted + 1 archer) vs Right Ambush Road (4 mounted + 2 archers)
-    addMounted(-615, -13.5, 'lancer', -2.8, -6, 'weather');
-    addMounted(-702, -10.5, 'archer', 2.8, -11, 'weather');
-    addRoadside(-18.6, 1.2, -660, 'weather');
+    // Fork 2 (Zagros Rainstorm): Left Storm Pass (3 mounted + 2 archers) vs Right Ambush Road (6 mounted + 4 archers)
+    addMounted(-592, -13.5, 'lancer', -2.3, -6, 'weather');
+    addMounted(-654, -10.4, 'archer', 2.4, -11, 'weather');
+    addMounted(-718, -13.2, 'lancer', -2.2, -6, 'weather');
+    addRoadside(-18.6, 1.2, -626, 'weather');
+    addRoadside(-18.6, 1.2, -700, 'weather');
 
-    addMounted(-582, 10.6, 'lancer', -2.8, -6, 'ambush');
-    addMounted(-636, 14.0, 'archer', 3.1, -12, 'ambush');
-    addMounted(-688, 10.5, 'lancer', -2.7, -5.5, 'ambush');
-    addMounted(-735, 13.8, 'archer', 2.9, -10, 'ambush');
-    addRoadside(18.6, 1.4, -612, 'ambush');
-    addRoadside(18.6, 1.4, -714, 'ambush');
+    addMounted(-568, 10.6, 'lancer', -2.3, -6, 'ambush');
+    addMounted(-602, 14.2, 'archer', 2.5, -12, 'ambush');
+    addMounted(-638, 10.5, 'lancer', -2.2, -5.5, 'ambush');
+    addMounted(-674, 14.0, 'archer', 2.4, -10, 'ambush');
+    addMounted(-710, 10.6, 'lancer', -2.3, -6, 'ambush');
+    addMounted(-742, 13.8, 'archer', 2.4, -10, 'ambush');
+    addRoadside(18.6, 1.4, -590, 'ambush');
+    addRoadside(18.6, 1.4, -648, 'ambush');
+    addRoadside(18.6, 1.4, -704, 'ambush');
+    addRoadside(18.6, 1.4, -746, 'ambush');
 
-    // Euphrates Crossing
-    addMounted(-922, 2.4, 'lancer', 2.9, -6, 'main');
+    // Euphrates Crossing Guard
+    addMounted(-914, -2.5, 'lancer', -2.4, -6, 'main');
+    addMounted(-930, 2.6, 'archer', 2.4, -10, 'main');
 
-    // Fork 3 (Anatolian Night Fog): Left Storm Pass (2 mounted + 1 archer) vs Right Ambush Road (4 mounted + 2 archers)
-    addMounted(-1035, -11.0, 'archer', 3.0, -11, 'weather');
-    addMounted(-1130, -13.2, 'lancer', -2.8, -6, 'weather');
-    addRoadside(-18.6, 0.9, -1090, 'weather');
+    // Fork 3 (Anatolian Night Fog): Left Storm Pass (3 mounted + 2 archers) vs Right Ambush Road (6 mounted + 4 archers)
+    addMounted(-1018, -10.8, 'archer', 2.5, -11, 'weather');
+    addMounted(-1078, -13.4, 'lancer', -2.3, -6, 'weather');
+    addMounted(-1142, -10.6, 'lancer', 2.3, -6, 'weather');
+    addRoadside(-18.6, 0.9, -1052, 'weather');
+    addRoadside(-18.6, 0.9, -1126, 'weather');
 
-    addMounted(-1012, 10.8, 'lancer', -2.8, -6, 'ambush');
-    addMounted(-1062, 14.2, 'archer', 3.2, -12, 'ambush');
-    addMounted(-1115, 10.6, 'lancer', -2.8, -5.5, 'ambush');
-    addMounted(-1156, 13.8, 'archer', 3.0, -11, 'ambush');
-    addRoadside(18.6, 1.1, -1040, 'ambush');
-    addRoadside(18.6, 1.1, -1135, 'ambush');
+    addMounted(-998, 10.8, 'lancer', -2.3, -6, 'ambush');
+    addMounted(-1032, 14.2, 'archer', 2.5, -12, 'ambush');
+    addMounted(-1068, 10.6, 'lancer', -2.2, -5.5, 'ambush');
+    addMounted(-1104, 14.0, 'archer', 2.5, -11, 'ambush');
+    addMounted(-1136, 10.8, 'lancer', -2.3, -6, 'ambush');
+    addMounted(-1164, 13.8, 'archer', 2.4, -11, 'ambush');
+    addRoadside(18.6, 1.1, -1018, 'ambush');
+    addRoadside(18.6, 1.1, -1076, 'ambush');
+    addRoadside(18.6, 1.1, -1124, 'ambush');
+    addRoadside(18.6, 1.1, -1158, 'ambush');
 
-    // Final Dawn Sprint to Sardis: Rebel Captain + 2 Elite Escorts!
-    addMounted(-1335, -3.2, 'lancer', -3.0, -6.5, 'main');
-    addMounted(-1385, 3.2, 'archer', 3.2, -11, 'main');
-    addMounted(-1425, 0.0, 'captain', 2.9, -6.0, 'main');
+    // Final Dawn Sprint to the Satrapal Palace of Sardis: Rebel Captain + 4 Elite Armored Escorts + 2 Archers!
+    addMounted(-1325, -3.2, 'lancer', -2.4, -6.5, 'main');
+    addMounted(-1358, 3.2, 'archer', 2.4, -11, 'main');
+    addMounted(-1398, -2.6, 'lancer', -2.3, -6, 'main');
+    addMounted(-1436, 2.8, 'archer', 2.4, -10, 'main');
+    addMounted(-1470, 0.0, 'captain', 2.0, -6.0, 'main');
+    addRoadside(-8.2, 0.8, -1418, 'main');
+    addRoadside(8.2, 0.8, -1458, 'main');
   }
 
   private clearDynamicEntities(): void {
@@ -860,8 +897,8 @@ export class RoyalRoadGameEngine {
     } else if (this.hornBoostTimer > 0) {
       targetSpeed = 23.0 * shortcutMult;
     }
-    if (this.horseWinded && targetSpeed > 11.2) {
-      targetSpeed = 11.2;
+    if (this.horseWinded && targetSpeed > 8.4) {
+      targetSpeed = 8.4;
     }
 
     const rate = wantsBrake ? 28.0 : targetSpeed > this.speed ? 14.5 : 12.5;
@@ -870,21 +907,47 @@ export class RoyalRoadGameEngine {
       this.speed = 0;
     }
 
-    // Horse stamina management (heavier drain on Storm Pass & during full gallop; fast recovery when halted!)
-    const isGalloping = wantsSprint && this.speed > 17.8 && this.hornBoostTimer <= 0;
+    // Demanding Horse Stamina & Progressive Distance Fatigue (makes Chaparkhaneh horse swaps vital!)
+    if (this.speed > 5) {
+      const fatigueRate = this.routeBranch === 'weather' ? 0.095 : 0.065;
+      this.horseFatigue = Math.min(37, this.horseFatigue + this.speed * fatigueRate * dt);
+    }
+    const effectiveMaxStam = this.getEffectiveMaxStamina();
+    const isGalloping = wantsSprint && this.speed > 17.5 && this.hornBoostTimer <= 0;
+    const isFastCanter = !isGalloping && this.speed > 13.5 && this.hornBoostTimer <= 0;
+
     if (isGalloping) {
-      const drainRate = this.routeBranch === 'weather' ? 14.5 : 11.2;
+      const drainRate = this.routeBranch === 'weather' ? 30.0 : 23.0;
       this.horseStamina = Math.max(0, this.horseStamina - drainRate * dt);
       if (this.horseStamina <= 1) {
         this.horseWinded = true;
-        this.showCallout(ROYAL_ROAD_STRINGS[this.language].callouts.horseWinded, 2.2);
+        this.showCallout(ROYAL_ROAD_STRINGS[this.language].callouts.horseWinded, 2.4);
+      }
+    } else if (isFastCanter) {
+      const canterDrain =
+        this.routeBranch === 'weather' && (activeWeather === 'sandstorm' || activeWeather === 'rainstorm')
+          ? 7.2
+          : 4.0;
+      this.horseStamina = Math.max(0, this.horseStamina - canterDrain * dt);
+      if (this.horseStamina <= 1) {
+        this.horseWinded = true;
+        this.showCallout(ROYAL_ROAD_STRINGS[this.language].callouts.horseWinded, 2.4);
       }
     } else {
-      const regenRate = Math.abs(this.speed) < 2.0 ? 24.0 : this.speed < 12 ? 15.0 : 6.8;
-      this.horseStamina = Math.min(this.horseMaxStamina, this.horseStamina + regenRate * dt);
-      if (this.horseWinded && this.horseStamina >= 28) {
+      const regenRate = Math.abs(this.speed) < 1.5 ? 13.5 : 4.2;
+      this.horseStamina = Math.min(effectiveMaxStam, this.horseStamina + regenRate * dt);
+      if (this.horseWinded && this.horseStamina >= effectiveMaxStam * 0.42) {
         this.horseWinded = false;
       }
+    }
+    if (this.horseStamina > effectiveMaxStam) {
+      this.horseStamina = effectiveMaxStam;
+    }
+
+    // Gentle passive health regeneration after 3 seconds without taking a hit
+    this.timeSinceDamage += dt;
+    if (this.timeSinceDamage >= 3.0 && this.hp > 0 && this.hp < this.maxHp) {
+      this.hp = Math.min(this.maxHp, this.hp + 2.5 * dt);
     }
 
     // Crosswind lateral push during Sandstorm / Rainstorm (only noticeable when moving)
@@ -992,10 +1055,10 @@ export class RoyalRoadGameEngine {
             this.showCallout(str.callouts.obstacleCleared, 1.1);
           }
         } else {
-          // Rider clipped obstacle — stumble, lose speed & slight HP
+          // Rider clipped natural boulder/trunk — heavy stumble, sharp speed drop & 18 damage!
           obs.hit = true;
-          this.speed = Math.max(4.5, this.speed * 0.42);
-          this.damagePlayer(11);
+          this.speed = Math.max(2.5, this.speed * 0.32);
+          this.damagePlayer(18);
         }
       }
     }
@@ -1348,20 +1411,20 @@ export class RoyalRoadGameEngine {
       while (relTorso < -Math.PI) relTorso += Math.PI * 2;
       e.rig.riderTorso.rotation.y = Math.max(-0.85, Math.min(0.85, relTorso * 0.55));
 
-      // Combat attacks while charging head-on!
+      // Combat attacks while charging head-on! (Higher difficulty: faster fire rate & deadlier strikes)
       e.attackCd -= dt;
       const dist = Math.hypot(e.x - this.px, e.z - this.pz);
       if (e.role === 'archer') {
-        if (e.attackCd <= 0 && dist < 50 && dist > 8 && dz < 4) {
-          e.attackCd = 2.0 + Math.random() * 0.75;
+        if (e.attackCd <= 0 && dist < 58 && dist > 6 && dz < 8) {
+          e.attackCd = 1.45 + Math.random() * 0.55;
           this.fireEnemyArrow(new THREE.Vector3(e.x, 2.35, e.z));
         }
       } else {
         // Lancer / Captain thrusts couched lance as they thunder past your stirrups!
-        if (dist < 4.3 && e.attackCd <= 0) {
-          e.attackCd = e.role === 'captain' ? 1.45 : 1.95;
-          e.rig.weaponArm.rotation.x = -0.85;
-          this.damagePlayer(e.role === 'captain' ? 14 : 10);
+        if (dist < 4.5 && e.attackCd <= 0) {
+          e.attackCd = e.role === 'captain' ? 1.15 : 1.5;
+          e.rig.weaponArm.rotation.x = -0.88;
+          this.damagePlayer(e.role === 'captain' ? 28 : 22);
         } else {
           e.rig.weaponArm.rotation.x += (0 - e.rig.weaponArm.rotation.x) * Math.min(1, 6 * dt);
         }
@@ -1387,24 +1450,26 @@ export class RoyalRoadGameEngine {
       }
 
       const dist = Math.hypot(a.x - this.px, a.z - this.pz);
-      if (dist > 56) continue;
+      if (dist > 64) continue;
       a.rig.root.lookAt(this.px, a.y, this.pz);
       a.rig.hpBarGroup.lookAt(this.camera.position);
 
       a.shootCd -= dt;
-      if (a.shootCd <= 0 && dist < 44 && a.z < this.pz + 8) {
-        a.shootCd = 2.4 + Math.random() * 0.8;
+      if (a.shootCd <= 0 && dist < 54 && a.z < this.pz + 10) {
+        a.shootCd = 1.55 + Math.random() * 0.6;
         this.fireEnemyArrow(new THREE.Vector3(a.x, a.y + 1.55, a.z));
       }
     }
   }
 
   private fireEnemyArrow(origin: THREE.Vector3): void {
-    // Slight predictive lead on moving courier so arrows are tense yet dodgeable!
+    // Tighter predictive lead & faster rebel war-arrows so dodging/eliminating archers is essential!
+    const dist = Math.hypot(origin.x - this.px, origin.z - this.pz);
+    const flightT = Math.min(0.85, dist / 54);
     const target = new THREE.Vector3(
-      this.px + (Math.random() - 0.5) * 1.4,
+      this.px + this.lateralVel * flightT * 0.45 + (Math.random() - 0.5) * 0.85,
       2.1 + this.jumpY,
-      this.pz - this.speed * 0.36
+      this.pz - this.speed * flightT * 0.78
     );
     const dir = target.sub(origin).normalize();
     const mesh = createArrowMesh(this.pal, true);
@@ -1415,7 +1480,7 @@ export class RoyalRoadGameEngine {
     this.projectiles.push({
       mesh,
       pos: origin.clone(),
-      vel: dir.multiplyScalar(42),
+      vel: dir.multiplyScalar(54),
       fromEnemy: true,
       life: 2.5,
     });
@@ -1437,8 +1502,9 @@ export class RoyalRoadGameEngine {
         const dx = p.pos.x - this.px;
         const dy = p.pos.y - (2.15 + this.jumpY);
         const dz = p.pos.z - this.pz;
-        if (dx * dx + dy * dy + dz * dz < 1.35 * 1.35) {
-          this.damagePlayer(9);
+        if (dx * dx + dy * dy + dz * dz < 1.45 * 1.45) {
+          // Lower courier arrow resistance: 18 damage per arrow hit!
+          this.damagePlayer(18);
           remove = true;
         }
       } else if (!remove && !p.fromEnemy) {
@@ -1448,7 +1514,7 @@ export class RoyalRoadGameEngine {
           const horiz = Math.hypot(p.pos.x - e.x, p.pos.z - e.z);
           if (horiz < 1.45 && p.pos.y > 0.7 && p.pos.y < 3.1) {
             const isHead = p.pos.y > 2.35;
-            this.damageMountedEnemy(e, isHead ? 52 : 28, isHead, p.pos.clone());
+            this.damageMountedEnemy(e, isHead ? 56 : 26, isHead, p.pos.clone());
             remove = true;
             break;
           }
@@ -1478,6 +1544,7 @@ export class RoyalRoadGameEngine {
   private damagePlayer(amount: number): void {
     if (this.mode !== 'play') return;
     this.hp = Math.max(0, this.hp - amount);
+    this.timeSinceDamage = 0;
     this.flashScreen(false, 0.78);
     this.audio.playPlayerHurt();
 
@@ -1690,7 +1757,8 @@ export class RoyalRoadGameEngine {
     this.exitPointerLock();
     this.setMountVisibility(false);
     this.clearDynamicEntities();
-    this.world.showcase.group.visible = true;
+    this.world.showcase.group.visible = false; // Appears once presented atop the Satrap's marble altar!
+    this.world.satrap.rightArm.rotation.x = 0;
     this.audio.playWarHorn();
     this.flashScreen(true, 0.85);
     this.showCaption(ROYAL_ROAD_STRINGS[this.language].narration.sardisDelivered, 4.5);
@@ -1710,25 +1778,43 @@ export class RoyalRoadGameEngine {
     this.updateBiomeAtmosphere(-1550, 'clear', dt);
     this.audio.updateAmbience(dt, 1, false, true);
 
-    // Phase 1 (0..6.5s): Sweep triumphantly through the Gate of Sardis into Lydian Dawn
-    // Phase 2 (6.5..21s): Hero showcase of the 3D Gold Daric Coin & Darius Terracotta Cylinder Seal!
+    // Phase 1 (0..6.8s): Ride triumphantly through the Gate of Sardis down the crimson-carpeted Apadana
+    // Courtyard past Double-Bull Columns, blazing fire-altars & Persian Immortals to Satrap Artaphernes!
+    // Phase 2 (6.8..21.5s): Present the Royal Cylinder Seal & Gold Daric atop the Satrap's marble altar
+    // framed cleanly against Satrap Artaphernes, Winged Sun-Disc Relief & Square Derafsh Shahbaz banners!
     const sc = this.world.showcase;
-    sc.coinGroup.rotation.y += dt * 1.15;
-    sc.sealGroup.rotation.y -= dt * 0.88;
-    sc.coinGroup.position.y = 0.25 + Math.sin(this.endTimer * 2.1) * 0.12;
-    sc.sealGroup.position.y = 0.25 + Math.cos(this.endTimer * 1.9) * 0.12;
+    const satrapReach = Math.min(1, Math.max(0, (this.endTimer - 2.6) / 3.0));
+    this.world.satrap.rightArm.rotation.x = -1.18 * (1 - Math.pow(1 - satrapReach, 3));
 
-    if (this.endTimer < 6.5) {
-      const p = this.endTimer / 6.5;
-      this.camera.position.set(Math.sin(p * Math.PI) * 3.5, 4.2 + p * 1.4, -1530 - p * 26);
-      this.camera.lookAt(0, 4.0, -1566);
-    } else {
-      const orbit = (this.endTimer - 6.5) * 0.24;
-      this.camera.position.set(Math.sin(orbit) * 2.2, 4.0, -1560.8);
-      this.camera.lookAt(0, 3.85, -1566);
+    if (this.endTimer >= 5.2 && !sc.group.visible) {
+      sc.group.visible = true;
+      this.flashScreen(true, 0.55);
+      this.audio.playChainsShatter();
     }
 
-    if (this.endTimer >= 21.0) {
+    if (sc.group.visible) {
+      sc.coinGroup.rotation.y += dt * 1.05;
+      sc.sealGroup.rotation.y -= dt * 0.82;
+      sc.coinGroup.position.y = 0.25 + Math.sin(this.endTimer * 2.1) * 0.1;
+      sc.sealGroup.position.y = 0.25 + Math.cos(this.endTimer * 1.9) * 0.1;
+    }
+
+    if (this.endTimer < 6.8) {
+      const p = this.endTimer / 6.8;
+      const ease = p * p * (3 - 2 * p);
+      this.camera.position.set(
+        Math.sin(p * Math.PI) * 2.8,
+        4.4 - ease * 0.5,
+        -1536 - ease * 26.5
+      );
+      this.camera.lookAt(0, 4.6 + ease * 0.4, -1580);
+    } else {
+      const orbit = (this.endTimer - 6.8) * 0.2;
+      this.camera.position.set(Math.sin(orbit) * 2.4, 4.35, -1562.2);
+      this.camera.lookAt(0, 4.65, -1575.5);
+    }
+
+    if (this.endTimer >= 21.5) {
       this.mode = 'fin';
       this.emitHud();
     }

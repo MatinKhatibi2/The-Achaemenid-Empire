@@ -69,20 +69,20 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
     restartFullBtn: 'Restart Journey from Susa',
     deadTitle: 'The Royal Dispatch Fell Short',
     deadSub: 'The sealed tablet of Darius never reached the satrap of Sardis.',
-    victoryTitle: 'THE ROYAL ROAD OF DARIUS',
-    victorySub: '515 BC · Imperial Decree Delivered to Sardis',
+    victoryTitle: 'PALACE OF SARDIS · THE ROYAL DECREE',
+    victorySub: '515 BC · Royal Seal & Gold Daric Delivered to Satrap Artaphernes',
     herodotusQuote:
       '“Neither snow, nor rain, nor heat, nor gloom of night stays these couriers from the swift completion of their appointed rounds.” — Herodotus, Histories 8.98',
     victoryBody1:
-      'Stretching nearly 2,700 kilometers from Susa to Sardis across 111 fortified Chaparkhaneh relay stations, Darius the Great’s Royal Road bound the vast Achaemenid Empire together in seven days—a journey that took ordinary caravans ninety.',
+      'With Darius’s Cylinder Seal pressed upon the decree, Satrap Artaphernes holds unforgeable imperial authority to mobilize the western Achaemenid army in Lydia—while the newly minted Gold Daric opens the royal treasury to pay the garrison and the 111 Chaparkhaneh stations.',
     victoryBody2:
-      'Bearing the crimson Derafsh Shahbaz standard and the cylindrical royal seal of Darius, Persian couriers leapt onto fresh Nisaean horses at every relay courtyard, turning speed, discipline, and imperial engineering into the lifeblood of Persia.',
+      'Stretching 2,700 kilometers from Susa to Sardis, the Royal Road carried the King’s command across Persia in seven days instead of ninety, uniting an empire through fresh Nisaean horses, mudbrick relay fortresses, and fearless couriers.',
     playAgainBtn: 'Ride the Royal Road Again',
     objectives: [
       'I · Plains of Susa → Chaparkhaneh I',
       'II · Zagros Storm Pass → Chaparkhaneh II',
       'III · Euphrates & Anatolia → Chaparkhaneh III',
-      'IV · Dawn Sprint to the Gates of Sardis',
+      'IV · Dawn Sprint to the Satrapal Palace of Sardis',
     ],
     hud: {
       horseStamina: 'STEED',
@@ -94,7 +94,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       swapPrompt: '[E] Leap onto Fresh Relay Horse',
       hornBtn: 'HORN',
       jumpBtn: 'JUMP',
-      forkPrompt: 'LEFT: Storm Pass (Shorter · Weather & Obstacles)  ·  RIGHT: Caravan Road (Bandit Ambush)',
+      forkPrompt: 'LEFT: Storm Pass (Shorter · Weather & Rockfalls)  ·  RIGHT: Caravan Road (Heavy Bandit Ambush)',
       weather: {
         clear: 'CLEAR',
         sandstorm: 'SANDSTORM',
@@ -110,63 +110,63 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       sardisRemaining: 'm',
     },
     callouts: {
-      horseSwapped: 'FRESH NISAEAN STEED MOUNTED',
-      flyingSwapBonus: 'FLYING RELAY SWAP · +1 GOLD DARIC',
+      horseSwapped: 'FRESH NISAEAN STEED · +40 HP',
+      flyingSwapBonus: 'FLYING RELAY SWAP · +40 HP · +1 GOLD DARIC',
       hornBlown: 'KARNA SIGNAL — SURGE SPEED!',
       checkpoint: 'CHAPARKHANEH REACHED',
       riderDown: 'RAIDER UNHORSED',
       headshot: 'MOUNTED DEADEYE',
-      forkWeather: 'STORM PASS — MANAGE STEED & OBSTACLES',
-      forkAmbush: 'CARAVAN ROAD — PREPARE FOR BANDIT RAIDERS',
-      horseWinded: 'STEED WINDED — EASE GALLOP OR SWAP AT CHAPARKHANEH',
+      forkWeather: 'STORM PASS — MANAGE STEED & ROCKFALLS',
+      forkAmbush: 'CARAVAN ROAD — HEAVY CAVALRY AMBUSH AHEAD',
+      horseWinded: 'STEED EXHAUSTED — EASE PACE OR SWAP AT CHAPARKHANEH!',
       obstacleCleared: 'CLEAN LEAP',
       captainDefeated: 'REBEL CAPTAIN DEFEATED · +2 GOLD DARICS',
     },
     introCaptions: [
       [
         0.5,
-        '515 BC. King Darius the Great has forged the Royal Road—2,700 kilometers of paved highway linking Susa in Elam to Sardis on the Aegean frontier.',
+        '515 BC. Rebellion threatens the western frontier in Lydia. To reach Sardis in time, King Darius relies on the Royal Road—2,700 km of highway spanning 111 Chaparkhaneh relay fortresses.',
         4800,
       ],
       [
         5.5,
-        'Along its length stand 111 fortified Chaparkhaneh relay stations, where fresh Nisaean horses wait saddled day and night for the King’s couriers.',
+        'Without Darius’s Cylinder Seal, the Satrap of Sardis cannot legally mobilize the imperial army—and without the Gold Daric, the frontier garrison cannot be paid.',
         4600,
       ],
       [
         10.4,
-        'At the Palace Gate of Susa, King Darius himself places his Royal Cylinder Seal and a Gold Daric into your hand. Ride beneath the Derafsh Shahbaz and deliver his decree to Sardis!',
+        'At the Palace Gate of Susa, King Darius personally entrusts his Royal Cylinder Seal and Gold Daric to you. Deliver them to Satrap Artaphernes at the Palace of Sardis before dawn!',
         9200,
       ],
     ],
     narration: {
       startSusa:
-        'Hold [W] to spur your steed, release or press [S] to rein to a halt, [Shift] to gallop, [Space] to leap, [LMB] cavalry saber, [Q / RMB] Persian bow, and [F] Karna horn!',
+        'Hold [W] to spur your steed, release or press [S] to halt, [Shift] to gallop, [Space] to leap fallen trunks & boulders, [LMB] saber, [Q / RMB] Persian bow, and [F] Karna horn!',
       fork1Hint:
-        'A fork in the Royal Road ahead! Left climbs the shorter Storm Ridge (fierce crosswinds & rockslides); right follows the Caravan Road (faster footing, heavier bandit raids).',
+        'A fork in the Royal Road ahead! Left climbs the shorter Storm Ridge (fierce crosswinds & rockslides); right follows the Caravan Road (heavy rebel cavalry ambushes).',
       chapar1Arrive:
-        'Chaparkhaneh I ahead! Ride into the adobe courtyard and press [E] near the fresh relay horses to swap steeds without losing momentum.',
+        'Chaparkhaneh I ahead! Your horse is tiring—ride into the adobe courtyard and press [E] to leap onto a fresh Nisaean steed and refill your quiver!',
       zagrosStorm:
-        'The Zagros mountain pass darkens with storm rain. Watch your horse’s stamina on the slick stone and guard the sealed tablet from rebel outriders!',
+        'The Zagros mountain pass darkens with storm rain. Watch for fallen mountain boulders, conserve your horse’s stamina, and beware enemy archers!',
       chapar2Arrive:
         'The lanterns of Chaparkhaneh II glow through the storm! Enter the courtyard and press [E] for a fresh horse and full quiver.',
       anatoliaNight:
-        'Beyond the Euphrates, thick Anatolian fog shrouds the plateau. Sound your Karna horn [F] to surge ahead and watch for timber barricades.',
+        'Beyond the Euphrates, thick Anatolian fog shrouds the plateau. Watch carefully for storm-felled tree trunks and fallen rockslides in the mist!',
       chapar3Arrive:
-        'The western frontier relay—Chaparkhaneh III! Mount your final fresh charger for the dawn dash into Lydia.',
+        'The western frontier relay—Chaparkhaneh III! Mount your final fresh charger before the final rebel blockade at Sardis.',
       sardisSprint:
-        'Dawn breaks over Sardis! The Rebel Captain charges head-on to intercept you—defeat him and thunder through the Imperial Gate!',
-      sardisDelivered: 'The Gates of Sardis! The sealed decree of Darius is delivered.',
+        'Dawn breaks over the Satrapal Palace of Sardis! The Rebel Captain and his elite cavalry charge head-on to seize Darius’s Seal—break through to the Palace Gate!',
+      sardisDelivered: 'The Satrapal Apadana of Sardis! Darius’s Royal Seal and Gold Daric are delivered.',
     },
     endingCaptions: [
       [
         0.6,
-        'Through sandstorm, Zagros rain, nocturnal fog, and rebel steel, the Royal Courier delivers Darius’s sealed decree to the Satrap of Sardis.',
+        'Within the columned Apadana Palace of Sardis, Satrap Artaphernes—brother of Darius—steps forward beneath the Winged Sun-Disc and Persian Immortals to receive the Royal Dispatch.',
         6400,
       ],
       [
         7.3,
-        'In tribute to the relay’s speed, the Gold Daric and Royal Cylinder Seal of Darius proclaim peace and imperial law from the Indus to the Aegean.',
+        'Darius’s Cylinder Seal authorizes the mobilization of the western imperial army, while the Gold Daric opens the Lydian treasury—crushing the rebellion before it can ignite.',
         6800,
       ],
       [
@@ -185,21 +185,21 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       'W حرکت اسب · S ترمز و توقف · Shift چهارنعل · Space پرش · کلیک چپ شمشیر سواره · Q / کلیک راست کمان پارسی · E تعویض اسب · F شیپور کرنا · Esc مکث',
     restartFullBtn: 'آغاز دوباره از دروازۀ شوش',
     deadTitle: 'پیام شاهی به مقصد نرسید',
-    deadSub: 'فرمان مُهروموم‌شدۀ داریوش بزرگ به ساتراپ سارد نرسید.',
-    victoryTitle: 'راه شاهی داریوش بزرگ',
-    victorySub: '۵۱۵ پیش از میلاد · فرمان شاهی به سارد رسید',
+    deadSub: 'مُهر استوانه‌ای و فرمان بسیج سپاه داریوش به ساتراپ سارد نرسید.',
+    victoryTitle: 'کاخ ساتراپ سارد · فرمان شاهنشاهی',
+    victorySub: '۵۱۵ پیش از میلاد · تحویل مُهر استوانه‌ای و دریک طلا به آرتافرن، ساتراپ سارد',
     herodotusQuote:
       '«نه برف، نه باران، نه گرما و نه تاریکی شب این پیک‌ها را از انجام شتابان مأموریتشان بازنمی‌دارد.» — هرودوت، تاریخ ۸.۹۸',
     victoryBody1:
-      'راه شاهی داریوش بزرگ به طول نزدیک به ۲۷۰۰ کیلومتر از شوش تا سارد و با ۱۱۱ چاپارخانۀ مجهز، شرق و غرب شاهنشاهی هخامنشی را تنها در هفت روز به هم پیوند می‌داد؛ مسیری که کاروان‌های عادی نود روز در راه بودند.',
+      'با تحویل مُهر استوانه‌ای داریوش بزرگ، آرتافرن (ساتراپ سارد) فرمان رسمی و بی‌چون‌وچرای بسیج سپاه غرب شاهنشاهی را برای مهار شورش لیدیه دریافت کرد؛ و سکۀ زرین «دریک» مجوز گشودن خزانه برای پرداخت مواجب سپاهیان و ۱۱۱ چاپارخانۀ مسیر بود.',
     victoryBody2:
-      'چاپارهای سلطنتی زیر درفش سرخ شهباز و با طومار مُهرشده به مُهر استوانه‌ای داریوش، در هر چاپارخانه بر اسب تازه‌نفس نیسایی می‌جهیدند و شریان ارتباطی نخستین نظام پستی جهان را زنده نگه می‌داشتند.',
+      'راه شاهی به طول ۲۷۰۰ کیلومتر از شوش تا سارد، فرمان شاهنشاه را با تعویض پیاپی اسب‌های تازه‌نفس نیسایی تنها در هفت روز به مرزهای غربی می‌رساند و شریان حیاتی نخستین نظام پستی جهان را زنده نگه می‌داشت.',
     playAgainBtn: 'تاخت دوباره در راه شاهی',
     objectives: [
       '۱ · دشت شوش ← چاپارخانۀ نخست',
       '۲ · گردنۀ طوفانی زاگرس ← چاپارخانۀ دوم',
       '۳ · گذرگاه فرات و آناتولی ← چاپارخانۀ سوم',
-      '۴ · تاخت سپیده‌دم تا دروازۀ سارد',
+      '۴ · تاخت سپیده‌دم تا کاخ ساتراپ سارد',
     ],
     hud: {
       horseStamina: 'نفس اسب',
@@ -211,7 +211,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       swapPrompt: '[E] پرش روی اسب تازه‌نفس چاپارخانه',
       hornBtn: 'کرنا',
       jumpBtn: 'پرش',
-      forkPrompt: 'چپ: گردنۀ طوفانی (کوتاه‌تر · باد و موانع)  ·  راست: جادۀ کاروانی (کمین راهزنان)',
+      forkPrompt: 'چپ: گردنۀ طوفانی (کوتاه‌تر · باد و ریزش سنگ)  ·  راست: جادۀ کاروانی (کمین سنگین راهزنان)',
       weather: {
         clear: 'آسمان صاف',
         sandstorm: 'طوفان شن',
@@ -227,63 +227,63 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       sardisRemaining: 'متر',
     },
     callouts: {
-      horseSwapped: 'بر اسب تازه‌نفس نیسایی سوار شدید',
-      flyingSwapBonus: 'تعویض پرشتاب چاپاری · ۱ دریک طلا',
+      horseSwapped: 'بر اسب تازه‌نفس نیسایی سوار شدید · +۴۰ سلامتی',
+      flyingSwapBonus: 'تعویض پرشتاب چاپاری · +۴۰ سلامتی · ۱ دریک طلا',
       hornBlown: 'آوای شیپور کرنا — جهش سرعت!',
       checkpoint: 'رسیدن به چاپارخانه',
       riderDown: 'راهزن از اسب افتاد',
       headshot: 'تیراندازی دقیق سواره',
-      forkWeather: 'مسیر طوفانی — مراقب نفس اسب و موانع باشید',
-      forkAmbush: 'جادۀ کاروانی — آمادۀ نبرد با سواران راهزن باشید',
-      horseWinded: 'اسب خسته شد — سرعت را کم کنید یا در چاپارخانه تعویض کنید',
+      forkWeather: 'مسیر طوفانی — مراقب نفس اسب و ریزش سنگ باشید',
+      forkAmbush: 'جادۀ کاروانی — آمادۀ کمین سنگین سواران شورشی باشید',
+      horseWinded: 'اسب از نفس افتاد — سرعت را کم کنید یا در چاپارخانه تعویض کنید!',
       obstacleCleared: 'پرش بی‌نقص',
       captainDefeated: 'سرکردۀ شورشیان شکست خورد · ۲ دریک طلا',
     },
     introCaptions: [
       [
         0.5,
-        '۵۱۵ پیش از میلاد. داریوش بزرگ «راه شاهی» را بنیان نهاده است؛ شاهراهی سنگفرش به طول ۲۷۰۰ کیلومتر که شوش را به سارد در کرانۀ اژه پیوند می‌دهد.',
+        '۵۱۵ پیش از میلاد. شورش مرزهای غربی لیدیه را تهدید می‌کند. داریوش بزرگ برای رساندن فرمان به سارد، بر «راه شاهی» و ۱۱۱ چاپارخانۀ آن تکیه دارد.',
         4800,
       ],
       [
         5.5,
-        'در امتداد این مسیر، ۱۱۱ چاپارخانۀ خشتی و سنگی برپاست که در حیاط آن‌ها اسب‌های تازه‌نفس نیسایی شبانه‌روز زین‌شده در انتظار پیک شاهی‌اند.',
+        'بی مُهر استوانه‌ای داریوش، ساتراپ سارد اجازۀ بسیج سپاه شاهنشاهی را ندارد و بی سکۀ زرین «دریک»، خزانۀ مرزی برای تجهیز سربازان گشوده نمی‌شود.',
         4600,
       ],
       [
         10.4,
-        'در برابر دروازۀ کاخ شوش، خود داریوش بزرگ مُهر استوانه‌ای شاهی و نخستین سکۀ دریک طلا را به دست شما می‌سپارد. زیر درفش شهباز بتازید و فرمان را به سارد برسانید!',
+        'در برابر دروازۀ کاخ شوش، خود داریوش بزرگ مُهر استوانه‌ای شاهی و نخستین سکۀ دریک طلا را به دست شما می‌سپارد تا پیش از سپیده به آرتافرن در کاخ سارد برسانید!',
         9200,
       ],
     ],
     narration: {
       startSusa:
-        'با نگه داشتن [W] بتازید و با رها کردن یا [S] اسب را متوقف کنید! [Shift] چهارنعل، [Space] پرش، [کلیک چپ] شمشیر سواره، [Q / کلیک راست] کمان پارسی و [F] شیپور کرنا.',
+        'با [W] بتازید و با رها کردن یا [S] اسب را متوقف کنید! [Shift] چهارنعل، [Space] پرش از روی تنۀ درخت و سنگ‌ها، [کلیک چپ] شمشیر، [Q / کلیک راست] کمان و [F] کرنا.',
       fork1Hint:
-        'دوراهی راه شاهی پیش روست! مسیر چپ گردنۀ کوتاه‌تر اما طوفانی و پرمانع است؛ مسیر راست جادۀ هموارتر اما پر از کمین راهزنان و سواران شورشی است.',
+        'دوراهی راه شاهی پیش روست! مسیر چپ گردنۀ کوتاه‌تر اما طوفانی با ریزش سنگ است؛ مسیر راست جادۀ هموارتر اما پر از کمین سنگین سواران شورشی است.',
       chapar1Arrive:
-        'چاپارخانۀ نخست پیداست! وارد حیاط خشتی شوید و کنار اسب تازه‌نفس کلید [E] را بزنید تا بی‌درنگ اسب عوض کنید و تیرهایتان پر شود.',
+        'چاپارخانۀ نخست پیداست! اسبتان خسته شده—وارد حیاط خشتی شوید و با [E] روی اسب تازه‌نفس بپرید تا نفستان تازه و تیردانتان پر شود.',
       zagrosStorm:
-        'گردنۀ کوهستانی زاگرس در باران و رعدوبرق فرو می‌رود. در مسیر لغزنده نفس اسب را مدیریت کنید و از فرمان شاهی در برابر سواران شورشی دفاع کنید!',
+        'گردنۀ کوهستانی زاگرس در باران و رعدوبرق فرو می‌رود. مراقب سنگ‌های فروافتاده و تیراندازان شورشی باشید و نفس اسب را مدیریت کنید!',
       chapar2Arrive:
         'فانوس‌های چاپارخانۀ دوم در دل باران می‌درخشد! وارد حیاط شوید و با [E] بر اسب تازه‌نفس بپرید.',
       anatoliaNight:
-        'پس از گذر از فرات، مه سنگین شبانۀ آناتولی جاده را فرا گرفته است. با شیپور کرنا [F] سرعت بگیرید و از روی موانع چوبی بپرید.',
+        'پس از گذر از فرات، مه سنگین شبانۀ آناتولی جاده را فرا گرفته است. در دل مه مراقب تنۀ درختان افتاده و ریزش سنگ‌های کوهستان باشید!',
       chapar3Arrive:
-        'آخرین چاپارخانۀ مرز لیدیه! بر تازه‌نفس‌ترین اسب بجهید و برای آخرین تاخت تا سارد آماده شوید.',
+        'آخرین چاپارخانۀ مرز لیدیه! پیش از آخرین کمین شورشیان در ورودی سارد، بر تازه‌نفس‌ترین اسب بجهید.',
       sardisSprint:
-        'سپیده بر سارد می‌دمد! سرکردۀ شورشیان با سوارانش برای متوقف کردن شما می‌تازد—او را از پا درآورید و از دروازۀ بزرگ سارد بگذرید!',
-      sardisDelivered: 'دروازۀ سارد! فرمان مُهرشدۀ داریوش بزرگ به سلامت رسید.',
+        'سپیده بر کاخ ساتراپ سارد می‌دمد! سرکردۀ شورشیان با سواران زرهپوش برای ربودن مُهر داریوش از روبه‌رو می‌تازد—صفشان را بشکافید و به کاخ برسید!',
+      sardisDelivered: 'تالار آپادانای کاخ ساتراپ سارد! مُهر استوانه‌ای و دریک طلا به آرتافرن رسید.',
     },
     endingCaptions: [
       [
         0.6,
-        'پیک شاهی از دل طوفان شن، باران زاگرس، مه شبانه و تیغ راهزنان گذشت و فرمان مُهرشدۀ داریوش را پیش از سپیده به ساتراپ سارد رساند.',
+        'در تالار ستون‌دار آپادانای کاخ سارد، آرتافرن—برادر داریوش و ساتراپ لیدیه—زیر نشان فروهر و در میان گارد جاویدان فرمان شاهی را تحویل می‌گیرد.',
         6400,
       ],
       [
         7.3,
-        'سکۀ زرین «دریک» و مُهر استوانه‌ای داریوش بزرگ، نماد امنیت، سرعت و نظم شاهنشاهی هخامنشی از سند تا دریای اژه جاودانه شدند.',
+        'مُهر استوانه‌ای داریوش فرمان رسمی بسیج سپاه غرب را تأیید می‌کند و سکۀ زرین «دریک» خزانۀ سارد را برای تجهیز سپاه و خاموش کردن شورش می‌گشاید.',
         6800,
       ],
       [
