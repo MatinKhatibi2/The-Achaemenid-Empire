@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import {
   createChaparkhanehCourtyard,
   createDaricAndSealShowcase,
+  createDariusDispatchHero,
+  createDoubleBullColumn,
+  createImmortalHonorGuard,
   createRoadObstacleMesh,
   type ChaparkhanehInstance,
   type DaricSealShowcase,
+  type DariusDispatchRig,
   type ObstacleKind,
   type RoyalRoadPalette,
 } from './royalRoadModels';
@@ -103,6 +107,7 @@ export interface RoyalRoadWorld {
   chaparkhanehs: ChaparkhanehInstance[];
   obstacles: RoadObstacle[];
   showcase: DaricSealShowcase;
+  darius: DariusDispatchRig;
   waterMeshes: THREE.Mesh[];
   worldBanners: THREE.Mesh[];
   sardisTorches: THREE.Sprite[];
@@ -127,9 +132,11 @@ export function buildRoyalRoadWorld(
   const worldBanners: THREE.Mesh[] = [];
   const sardisTorches: THREE.Sprite[] = [];
 
-  // 1. Continuous Ground Steppe & Terrain Plane
+  // 1. Continuous Ground Steppe & Terrain Plane with bump relief
   const groundMat = new THREE.MeshStandardMaterial({
     map: tx.sandGround,
+    bumpMap: tx.sandBump,
+    bumpScale: 0.08,
     roughness: 0.94,
     metalness: 0.02,
   });
@@ -248,8 +255,8 @@ export function buildRoyalRoadWorld(
         gate.add(mer);
       }
 
-      // Towering Derafsh Shahbaz imperial banners
-      const ban = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), bannerMat);
+      // Towering authentic SQUARE Derafsh Shahbaz imperial banners
+      const ban = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.0), bannerMat);
       ban.position.set(sx * 10.6, isSardis ? 11.4 : 8.6, 3.35);
       gate.add(ban);
       worldBanners.push(ban);
@@ -283,6 +290,19 @@ export function buildRoyalRoadWorld(
     gate.add(goldFrieze);
 
     if (isSardis) {
+      // Iconic Achaemenid Double-Bull Columns & Welcoming Persian Immortals at the Gate of Sardis
+      for (const sx of [-1, 1]) {
+        const col = createDoubleBullColumn(12.2, pal);
+        col.position.set(sx * 7.6, 0, 5.2);
+        gate.add(col);
+
+        const guard = createImmortalHonorGuard(pal, tx, true);
+        guard.group.position.set(sx * 5.6, 0, -9.5);
+        guard.group.rotation.y = sx > 0 ? -Math.PI * 0.16 : Math.PI * 0.16;
+        gate.add(guard.group);
+        if (guard.bannerCloth) worldBanners.push(guard.bannerCloth);
+      }
+
       // Lydian Acropolis Cliff & Citadel rising majestically behind the Gate of Sardis
       const acropolis = new THREE.Mesh(new THREE.ConeGeometry(54, 48, 7), pal.rock);
       acropolis.position.set(0, 22, -74);
@@ -302,6 +322,73 @@ export function buildRoyalRoadWorld(
   };
   buildImperialGate(26, false);
   buildImperialGate(-1546, true);
+
+  // 4B. Susa Royal Dispatch Dais — King Darius the Great personally hands the Royal Cylinder Seal & Gold Daric to the Courier!
+  // Positioned cleanly on the left flank of Susa Plaza (x = -5.6, z = 6.2) so it never obstructs riding forward along -Z.
+  const susaDais = new THREE.Group();
+  susaDais.position.set(-5.8, 0, 6.2);
+  scene.add(susaDais);
+
+  // Stepped Susa limestone dais & crimson royal runner
+  const step1 = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.5, 8.2), pal.adobeTrim);
+  step1.position.set(0, 0.25, 0);
+  step1.receiveShadow = true;
+  step1.castShadow = true;
+  susaDais.add(step1);
+
+  const step2 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.45, 5.4), pal.adobeTrim);
+  step2.position.set(-0.3, 0.72, 0);
+  step2.receiveShadow = true;
+  step2.castShadow = true;
+  susaDais.add(step2);
+
+  const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.1, 5.52), pal.gold);
+  goldTrim.position.set(-0.3, 0.96, 0);
+  susaDais.add(goldTrim);
+
+  const carpet = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.04, 2.2), pal.crimson);
+  carpet.position.set(0.3, 0.52, 0);
+  susaDais.add(carpet);
+
+  // Two monumental Apadana Double-Bull Columns framing King Darius at Susa!
+  for (const dz of [-4.2, 4.2]) {
+    const col = createDoubleBullColumn(10.8, pal);
+    col.position.set(-1.7, 0, dz);
+    col.rotation.y = Math.PI / 2;
+    susaDais.add(col);
+  }
+
+  // Two Persian Immortal Honor Guards bearing real square Derafsh Shahbaz standards
+  for (const dz of [-2.4, 2.4]) {
+    const guard = createImmortalHonorGuard(pal, tx, true);
+    guard.group.position.set(0.2, 0.5, dz);
+    guard.group.rotation.y = Math.PI * 0.5;
+    susaDais.add(guard.group);
+    if (guard.bannerCloth) worldBanners.push(guard.bannerCloth);
+
+    const br = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.28, 1.1, 8), pal.bronze);
+    br.position.set(1.75, 0.55, dz * 1.12);
+    susaDais.add(br);
+    const gl = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: tx.glow,
+        color: 0xffc055,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    gl.position.set(1.75, 1.55, dz * 1.12);
+    gl.scale.set(2.4, 2.4, 1);
+    susaDais.add(gl);
+  }
+
+  // King Darius the Great (Chapter II Hero Model) facing +X toward the mounted Courier at (0, 6)!
+  const darius = createDariusDispatchHero(pal, tx);
+  darius.root.position.set(0.55, 0.98, 0);
+  darius.root.rotation.y = Math.PI * 0.5;
+  susaDais.add(darius.root);
 
   // 5. Monumental Arched River Bridges (Tigris at z = -455, Euphrates at z = -898)
   const buildRiverCrossing = (zRiver: number) => {
@@ -346,15 +433,16 @@ export function buildRoyalRoadWorld(
   buildRiverCrossing(-455);
   buildRiverCrossing(-898);
 
-  // 6. InstancedMesh Scenery (Persian Cypresses, Date Palms, Zagros Mountain Crags, Parasang Milestones)
-  const cypressTrunkGeo = new THREE.CylinderGeometry(0.24, 0.36, 2.2, 6);
-  const cypressFoliageGeo = new THREE.ConeGeometry(1.35, 8.2, 7);
+  // 6. InstancedMesh Sculptural Scenery (Multi-tier Persian Cypresses, Multi-frond Date Palms, Zagros Crags, Milestones)
+  const cypressTrunkGeo = new THREE.CylinderGeometry(0.24, 0.36, 2.2, 7);
+  const cypressLowerGeo = new THREE.ConeGeometry(1.48, 5.2, 9);
+  const cypressUpperGeo = new THREE.ConeGeometry(1.02, 5.8, 9);
   const cypressCoords: Array<[number, number, number]> = [];
   const palmCoords: Array<[number, number, number]> = [];
   const cragCoords: Array<[number, number, number, number]> = [];
   const milestoneCoords: Array<[number, number]> = [];
 
-  for (let z = 14; z > -1530; z -= 14) {
+  for (let z = -10; z > -1530; z -= 14) {
     // Skip river beds & Chaparkhaneh footprints
     if (Math.abs(z + 455) < 24 || Math.abs(z + 898) < 24) continue;
     const nearChapar = CHAPARKHANEH_Z.some((cz) => Math.abs(z - cz) < 27);
@@ -392,9 +480,10 @@ export function buildRoyalRoadWorld(
 
   const dummy = new THREE.Object3D();
 
-  // Instanced Cypresses
+  // Instanced Multi-Tier Sculpted Persian Cypresses
   const cyTrunks = new THREE.InstancedMesh(cypressTrunkGeo, pal.woodDark, cypressCoords.length);
-  const cyCrowns = new THREE.InstancedMesh(cypressFoliageGeo, pal.cypress, cypressCoords.length);
+  const cyLower = new THREE.InstancedMesh(cypressLowerGeo, pal.cypress, cypressCoords.length);
+  const cyUpper = new THREE.InstancedMesh(cypressUpperGeo, pal.cypress, cypressCoords.length);
   cypressCoords.forEach(([x, z, s], i) => {
     dummy.position.set(x, 1.1 * s, z);
     dummy.rotation.set(0, i * 0.7, 0);
@@ -402,37 +491,45 @@ export function buildRoyalRoadWorld(
     dummy.updateMatrix();
     cyTrunks.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(x, 5.4 * s, z);
+    dummy.position.set(x, 4.2 * s, z);
     dummy.updateMatrix();
-    cyCrowns.setMatrixAt(i, dummy.matrix);
-  });
-  scene.add(cyTrunks, cyCrowns);
+    cyLower.setMatrixAt(i, dummy.matrix);
 
-  // Instanced Date Palms
+    dummy.position.set(x, 7.1 * s, z);
+    dummy.rotation.set(0, i * 0.7 + 0.4, 0);
+    dummy.updateMatrix();
+    cyUpper.setMatrixAt(i, dummy.matrix);
+  });
+  scene.add(cyTrunks, cyLower, cyUpper);
+
+  // Instanced Multi-Frond Arched Date Palms (6 radiating arched fronds per tree)
   if (palmCoords.length > 0) {
     const pTrunks = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.24, 0.38, 6.8, 6),
+      new THREE.CylinderGeometry(0.22, 0.38, 6.8, 8),
       pal.wood,
       palmCoords.length
     );
-    const pCrowns = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(3.2, 2.2, 7),
-      pal.palm,
-      palmCoords.length
-    );
+    const frondGeo = new THREE.BoxGeometry(0.58, 0.08, 3.2);
+    frondGeo.translate(0, 0, 1.5);
+    const pFronds = new THREE.InstancedMesh(frondGeo, pal.palm, palmCoords.length * 6);
+    let fIdx = 0;
     palmCoords.forEach(([x, z, s], i) => {
       dummy.position.set(x, 3.4 * s, z);
-      dummy.rotation.set(0.06, i * 1.1, 0.05);
+      dummy.rotation.set(0.05, i * 1.1, 0.04);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       pTrunks.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(x, 7.2 * s, z);
-      dummy.rotation.set(Math.PI, i * 1.1, 0);
-      dummy.updateMatrix();
-      pCrowns.setMatrixAt(i, dummy.matrix);
+      for (let f = 0; f < 6; f++) {
+        const ang = (f / 6) * Math.PI * 2 + i * 0.45;
+        dummy.position.set(x, 6.75 * s, z);
+        dummy.rotation.set(0.36 + (f % 2) * 0.14, ang, 0);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        pFronds.setMatrixAt(fIdx++, dummy.matrix);
+      }
     });
-    scene.add(pTrunks, pCrowns);
+    scene.add(pTrunks, pFronds);
   }
 
   // Instanced Cliffs & Crags
@@ -530,6 +627,7 @@ export function buildRoyalRoadWorld(
     chaparkhanehs,
     obstacles,
     showcase,
+    darius,
     waterMeshes,
     worldBanners,
     sardisTorches,

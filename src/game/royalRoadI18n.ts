@@ -126,22 +126,22 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       [
         0.5,
         '515 BC. King Darius the Great has forged the Royal Road—2,700 kilometers of paved highway linking Susa in Elam to Sardis on the Aegean frontier.',
-        6000,
+        4800,
       ],
       [
-        6.8,
-        'Along its length stand 111 mudbrick Chaparkhaneh relay fortresses, where fresh Nisaean horses wait saddled day and night for the King’s couriers.',
-        6200,
+        5.5,
+        'Along its length stand 111 fortified Chaparkhaneh relay stations, where fresh Nisaean horses wait saddled day and night for the King’s couriers.',
+        4600,
       ],
       [
-        13.3,
-        'Unrest brews in Lydia. Carry Darius’s sealed decree beneath the crimson Derafsh Shahbaz—choose between storm-swept shortcuts or bandit-infested highways, and reach Sardis before dawn!',
-        6400,
+        10.4,
+        'At the Palace Gate of Susa, King Darius himself places his Royal Cylinder Seal and a Gold Daric into your hand. Ride beneath the Derafsh Shahbaz and deliver his decree to Sardis!',
+        9200,
       ],
     ],
     narration: {
       startSusa:
-        'Depart Susa! Hold [Shift] to gallop, leap obstacles with [Space], loose your Persian bow with [Q / RMB], slash pursuers with [LMB], and sound the Karna horn with [F].',
+        'Hold [W] to spur your steed, release or press [S] to rein to a halt, [Shift] to gallop, [Space] to leap, [LMB] cavalry saber, [Q / RMB] Persian bow, and [F] Karna horn!',
       fork1Hint:
         'A fork in the Royal Road ahead! Left climbs the shorter Storm Ridge (fierce crosswinds & rockslides); right follows the Caravan Road (faster footing, heavier bandit raids).',
       chapar1Arrive:
@@ -155,7 +155,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       chapar3Arrive:
         'The western frontier relay—Chaparkhaneh III! Mount your final fresh charger for the dawn dash into Lydia.',
       sardisSprint:
-        'Dawn breaks over Sardis! The Rebel Captain rides to intercept you at the final approach—fight him off and thunder through the Imperial Gate!',
+        'Dawn breaks over Sardis! The Rebel Captain charges head-on to intercept you—defeat him and thunder through the Imperial Gate!',
       sardisDelivered: 'The Gates of Sardis! The sealed decree of Darius is delivered.',
     },
     endingCaptions: [
@@ -182,7 +182,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
     titleMain: 'راه شاهی و چاپارخانه',
     titleSub: 'پیک سلطنتی هخامنشی · از شوش تا سارد',
     controlsHint:
-      'WASD تاخت · Shift چهارنعل · Space پرش اسب · کلیک چپ شمشیر سواره · Q / کلیک راست کمان پارسی · E تعویض اسب در چاپارخانه · F شیپور کرنا · Esc مکث',
+      'W حرکت اسب · S ترمز و توقف · Shift چهارنعل · Space پرش · کلیک چپ شمشیر سواره · Q / کلیک راست کمان پارسی · E تعویض اسب · F شیپور کرنا · Esc مکث',
     restartFullBtn: 'آغاز دوباره از دروازۀ شوش',
     deadTitle: 'پیام شاهی به مقصد نرسید',
     deadSub: 'فرمان مُهروموم‌شدۀ داریوش بزرگ به ساتراپ سارد نرسید.',
@@ -243,22 +243,22 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       [
         0.5,
         '۵۱۵ پیش از میلاد. داریوش بزرگ «راه شاهی» را بنیان نهاده است؛ شاهراهی سنگفرش به طول ۲۷۰۰ کیلومتر که شوش را به سارد در کرانۀ اژه پیوند می‌دهد.',
-        6000,
+        4800,
       ],
       [
-        6.8,
+        5.5,
         'در امتداد این مسیر، ۱۱۱ چاپارخانۀ خشتی و سنگی برپاست که در حیاط آن‌ها اسب‌های تازه‌نفس نیسایی شبانه‌روز زین‌شده در انتظار پیک شاهی‌اند.',
-        6200,
+        4600,
       ],
       [
-        13.3,
-        'آشوبی در لیدیه در شرف وقوع است. زیر پرچم درفش شهباز و با فرمان مُهرشدۀ داریوش بتازید؛ میان میان‌بُرهای طوفانی یا جاده‌های پرکمین راه خود را برگزینید و پیش از طلوع به سارد برسید!',
-        6400,
+        10.4,
+        'در برابر دروازۀ کاخ شوش، خود داریوش بزرگ مُهر استوانه‌ای شاهی و نخستین سکۀ دریک طلا را به دست شما می‌سپارد. زیر درفش شهباز بتازید و فرمان را به سارد برسانید!',
+        9200,
       ],
     ],
     narration: {
       startSusa:
-        'از دروازۀ شوش بتازید! با [Shift] چهارنعل بروید، با [Space] از روی موانع بپرید، با [Q / کلیک راست] کمان پارسی بکشید، با [کلیک چپ] شمشیر سواره بزنید و با [F] شیپور کرنا بنوازید.',
+        'با نگه داشتن [W] بتازید و با رها کردن یا [S] اسب را متوقف کنید! [Shift] چهارنعل، [Space] پرش، [کلیک چپ] شمشیر سواره، [Q / کلیک راست] کمان پارسی و [F] شیپور کرنا.',
       fork1Hint:
         'دوراهی راه شاهی پیش روست! مسیر چپ گردنۀ کوتاه‌تر اما طوفانی و پرمانع است؛ مسیر راست جادۀ هموارتر اما پر از کمین راهزنان و سواران شورشی است.',
       chapar1Arrive:

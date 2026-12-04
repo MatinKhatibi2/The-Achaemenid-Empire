@@ -38,8 +38,8 @@ interface MountedEnemy {
   maxHp: number;
   alive: boolean;
   spawnZ: number;
-  targetOffsetX: number;
-  targetOffsetZ: number;
+  joustOffset: number;
+  state: 'idle' | 'charge' | 'wheel';
   attackCd: number;
   flashTimer: number;
   fallTimer: number;
@@ -177,6 +177,7 @@ export class RoyalRoadGameEngine {
   // Cutscenes & HUD Feedback
   private introTimer = 0;
   private introCaptionIdx = 0;
+  private dariusHandedOff = false;
   private endTimer = 0;
   private endCaptionIdx = 0;
   private caption = '';
@@ -347,6 +348,9 @@ export class RoyalRoadGameEngine {
       this.mode = 'intro';
       this.introTimer = 0;
       this.introCaptionIdx = 0;
+      this.dariusHandedOff = false;
+      this.world.darius.giftGroup.visible = true;
+      this.world.darius.rightArm.rotation.x = 0;
       this.setMountVisibility(false);
       this.audio.playWarHorn();
     } else {
@@ -492,11 +496,18 @@ export class RoyalRoadGameEngine {
   private enterActiveGameplay(): void {
     this.mode = 'play';
     this.world.showcase.group.visible = false;
+    this.world.darius.giftGroup.visible = false;
+    this.world.darius.rightArm.rotation.x = -0.35;
+    this.dariusHandedOff = true;
+    this.daricCount = Math.max(1, this.daricCount);
+    this.speed = 0;
+    this.camYaw = 0;
+    this.camPitch = -0.04;
     this.setMountVisibility(true);
     this.requestPointerLock();
     const str = ROYAL_ROAD_STRINGS[this.language];
     if (this.checkpointIndex === 0) {
-      this.showCaption(str.narration.startSusa, 6.8);
+      this.showCaption(str.narration.startSusa, 7.2);
     }
   }
 
@@ -524,7 +535,7 @@ export class RoyalRoadGameEngine {
         : CHAPARKHANEH_Z[this.checkpointIndex - 1] - 10;
     this.jumpY = 0;
     this.jumpVel = 0;
-    this.speed = 9.5;
+    this.speed = 0; // Horse stands still until the player presses W!
     this.lateralVel = 0;
     this.horseYaw = 0;
     this.camYaw = 0;
@@ -538,11 +549,14 @@ export class RoyalRoadGameEngine {
     this.hornCooldown = 0;
     this.scrollShowTimer = 0;
     this.elapsedTime = 0;
-    this.daricCount = this.checkpointIndex;
+    this.daricCount = Math.max(0, this.checkpointIndex);
     this.kills = 0;
     this.relaysSwapped = this.checkpointIndex;
     this.canSwapHorse = false;
     this.activeCourtyardIdx = -1;
+    this.dariusHandedOff = checkpointIdx > 0;
+    this.world.darius.giftGroup.visible = checkpointIdx === 0;
+    this.world.darius.rightArm.rotation.x = 0;
     this.announcedFork.clear();
     this.announcedNarration.clear();
 
@@ -574,12 +588,13 @@ export class RoyalRoadGameEngine {
       x: number,
       role: RaiderRole,
       offsetX: number,
-      offsetZ: number,
+      _offsetZ: number,
       branch: RoyalBranch
     ) => {
       if (spawnZ > this.pz + 18) return; // Skip encounters already behind checkpoint
       const rig = createMountedRaiderRig(this.pal, role);
       rig.root.position.set(x, 0, spawnZ);
+      rig.root.rotation.y = 0; // Faces +Z (straight toward the oncoming courier!)
       this.scene.add(rig.root);
       const maxHp = role === 'captain' ? 120 : role === 'lancer' ? 46 : 38;
       this.mountedEnemies.push({
@@ -594,9 +609,9 @@ export class RoyalRoadGameEngine {
         maxHp,
         alive: true,
         spawnZ,
-        targetOffsetX: offsetX,
-        targetOffsetZ: offsetZ,
-        attackCd: 1.4 + Math.random() * 1.2,
+        joustOffset: offsetX >= 0 ? 2.15 : -2.15,
+        state: 'idle',
+        attackCd: 1.0 + Math.random() * 0.8,
         flashTimer: 0,
         fallTimer: 0,
         animPhase: Math.random() * Math.PI * 2,
@@ -730,13 +745,71 @@ export class RoyalRoadGameEngine {
       this.introCaptionIdx++;
     }
     this.updateTimers(dt);
+    this.updateBiomeAtmosphere(6, 'clear', dt);
 
-    // Subtle background sweep along Susa Road behind the Royal Road map
-    this.camera.position.set(Math.sin(this.introTimer * 0.25) * 6, 8.2, 16 - this.introTimer * 3.5);
-    this.camera.lookAt(0, 2.5, -90);
-    this.updateBiomeAtmosphere(0, 'clear', dt);
+    if (this.introTimer < 10.2) {
+      // Phase 1 (0..10.2s): Real Achaemenid Empire Map overlay showing Susa -> Sardis Royal Road
+      this.setMountVisibility(false);
+      this.camera.position.set(3.2, 5.2, 13.5 - this.introTimer * 0.45);
+      this.camera.lookAt(-4.8, 2.4, 6.2);
+    } else {
+      // Phase 2 (10.2..20.5s): 3D Susa Palace Royal Dispatch Ceremony with King Darius the Great!
+      const t = this.introTimer - 10.2;
+      this.mountGroup.visible = true;
+      this.courierRig.swordRig.visible = false;
+      this.courierRig.bowRig.visible = false;
 
-    if (this.introTimer >= 20.0) {
+      // Keep courier's Nisaean horse standing proudly at Susa Plaza (0, 6) facing down the Royal Road
+      this.mountGroup.position.set(0, 2.42, ROYAL_ROAD_START_Z);
+      this.mountGroup.rotation.set(0, 0, 0);
+      this.courierRig.horseHeadPivot.rotation.set(Math.sin(t * 2.2) * 0.03, 0, 0);
+      this.animateBannerCloth(t, 0.032, 5.5);
+
+      // Animate King Darius gracefully extending his right arm holding the real Cylinder Seal & Gold Daric
+      const reach = Math.min(1, t / 3.6);
+      const easeReach = 1 - Math.pow(1 - reach, 3);
+      this.world.darius.rightArm.rotation.x = -1.28 * easeReach;
+
+      // At t = 4.4s (introTimer = 14.6s): Royal Handoff! Darius places the Seal & Daric into the courier's hand!
+      if (!this.dariusHandedOff && t >= 4.4) {
+        this.dariusHandedOff = true;
+        this.world.darius.giftGroup.visible = false;
+        this.daricCount = Math.max(1, this.daricCount);
+        this.scrollShowTimer = 4.4;
+        this.flashScreen(true, 0.65);
+        this.audio.playChainsShatter();
+        this.audio.playWarHorn();
+      }
+
+      // Display the courier proudly lifting the received Cylinder Seal & Gold Daric!
+      if (this.scrollShowTimer > 0) {
+        this.scrollShowTimer = Math.max(0, this.scrollShowTimer - dt);
+        this.courierRig.scrollRig.visible = true;
+        const p = Math.min(1, (4.4 - this.scrollShowTimer) / 0.65);
+        this.courierRig.scrollRig.position.set(-0.08, -0.46 + p * 0.34, -0.58);
+        this.courierRig.scrollRig.rotation.set(0.08, t * 0.6, 0.14);
+      } else {
+        this.courierRig.scrollRig.visible = false;
+      }
+
+      // Camera: Frame King Darius on Susa Dais (t 0..5.4s), then smoothly turn forward down the Royal Road (t 5.4..10.3s)
+      this.camera.position.set(0, 2.42, ROYAL_ROAD_START_Z);
+      if (t < 5.4) {
+        const approach = Math.min(1, t / 4.2);
+        this.camera.position.set(0.4 - approach * 0.9, 2.45, ROYAL_ROAD_START_Z + 0.35 - approach * 0.35);
+        this.camera.lookAt(-5.15, 2.42, 6.2);
+      } else {
+        const turnP = Math.min(1, (t - 5.4) / 3.2);
+        const s = turnP * turnP * (3 - 2 * turnP);
+        const lookX = -5.15 * (1 - s);
+        const lookY = 2.42 * (1 - s) + 2.1 * s;
+        const lookZ = 6.2 * (1 - s) + -58 * s;
+        this.camera.position.set(-0.5 * (1 - s), 2.42, ROYAL_ROAD_START_Z);
+        this.camera.lookAt(lookX, lookY, lookZ);
+      }
+    }
+
+    if (this.introTimer >= 20.5) {
       this.enterActiveGameplay();
       this.emitHud();
     }
@@ -759,7 +832,7 @@ export class RoyalRoadGameEngine {
     // Check contextual narration & fork callouts
     this.checkRouteMilestones();
 
-    // 1. Horse Speed, Stamina & Steering
+    // 1. Full Manual Horse Control (Horse comes to a complete halt when W is released!)
     const wantsForward = this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.touchJoyY < -0.25;
     const wantsBrake = this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.touchJoyY > 0.35;
     const wantsSprint =
@@ -777,25 +850,28 @@ export class RoyalRoadGameEngine {
         ? 0.92
         : 1.0;
 
-    let targetSpeed = 10.5; // Natural brisk Achaemenid trot even without holding W
+    let targetSpeed = 0; // Complete standstill when no movement key is pressed!
     if (wantsBrake) {
-      targetSpeed = 3.2;
+      targetSpeed = this.speed > 0.5 ? 0 : -3.8; // Brake hard to halt, then gentle reverse step
     } else if (wantsSprint && (wantsForward || this.hornBoostTimer > 0)) {
-      targetSpeed = (24.5 + boostBonus) * shortcutMult * windPenalty;
+      targetSpeed = (25.2 + boostBonus) * shortcutMult * windPenalty;
     } else if (wantsForward) {
-      targetSpeed = (16.8 + boostBonus * 0.7) * shortcutMult * windPenalty;
+      targetSpeed = (17.2 + boostBonus * 0.7) * shortcutMult * windPenalty;
     } else if (this.hornBoostTimer > 0) {
       targetSpeed = 23.0 * shortcutMult;
     }
-    if (this.horseWinded) {
-      targetSpeed = Math.min(targetSpeed, 11.2);
+    if (this.horseWinded && targetSpeed > 11.2) {
+      targetSpeed = 11.2;
     }
 
-    const accel = targetSpeed > this.speed ? 14.0 : 18.0;
-    this.speed += (targetSpeed - this.speed) * Math.min(1, accel * dt);
+    const rate = wantsBrake ? 28.0 : targetSpeed > this.speed ? 14.5 : 12.5;
+    this.speed += (targetSpeed - this.speed) * Math.min(1, rate * dt);
+    if (!wantsForward && !wantsBrake && this.hornBoostTimer <= 0 && Math.abs(this.speed) < 0.12) {
+      this.speed = 0;
+    }
 
-    // Horse stamina management (heavier drain on Storm Pass & during full gallop)
-    const isGalloping = wantsSprint && this.speed > 17.5 && this.hornBoostTimer <= 0;
+    // Horse stamina management (heavier drain on Storm Pass & during full gallop; fast recovery when halted!)
+    const isGalloping = wantsSprint && this.speed > 17.8 && this.hornBoostTimer <= 0;
     if (isGalloping) {
       const drainRate = this.routeBranch === 'weather' ? 14.5 : 11.2;
       this.horseStamina = Math.max(0, this.horseStamina - drainRate * dt);
@@ -804,30 +880,37 @@ export class RoyalRoadGameEngine {
         this.showCallout(ROYAL_ROAD_STRINGS[this.language].callouts.horseWinded, 2.2);
       }
     } else {
-      const regenRate = this.speed < 12 ? 15.0 : 6.8;
+      const regenRate = Math.abs(this.speed) < 2.0 ? 24.0 : this.speed < 12 ? 15.0 : 6.8;
       this.horseStamina = Math.min(this.horseMaxStamina, this.horseStamina + regenRate * dt);
       if (this.horseWinded && this.horseStamina >= 28) {
         this.horseWinded = false;
       }
     }
 
-    // Crosswind lateral push during Sandstorm / Rainstorm
+    // Crosswind lateral push during Sandstorm / Rainstorm (only noticeable when moving)
     let crosswind = 0;
+    const moveFactor = Math.min(1, Math.abs(this.speed) / 8);
     if (activeWeather === 'sandstorm') {
-      crosswind = Math.sin(this.elapsedTime * 1.3) * (this.routeBranch === 'weather' ? 3.4 : 1.3);
+      crosswind = Math.sin(this.elapsedTime * 1.3) * (this.routeBranch === 'weather' ? 3.2 : 1.2) * moveFactor;
     } else if (activeWeather === 'rainstorm') {
-      crosswind = Math.cos(this.elapsedTime * 1.7) * (this.routeBranch === 'weather' ? 3.8 : 1.5);
+      crosswind = Math.cos(this.elapsedTime * 1.7) * (this.routeBranch === 'weather' ? 3.6 : 1.4) * moveFactor;
     }
 
-    // Gentle camera-look steering assist when looking within ±40° forward
+    // Gentle camera-look steering assist when moving forward
     const clampedLook = Math.max(-0.7, Math.min(0.7, this.camYaw));
-    const lookSteer = wantsForward ? -Math.sin(clampedLook) * 4.2 : 0;
-    const targetLatVel = steerInput * 12.6 + lookSteer + crosswind;
-    this.lateralVel += (targetLatVel - this.lateralVel) * Math.min(1, 9.5 * dt);
+    const lookSteer = wantsForward && this.speed > 2 ? -Math.sin(clampedLook) * 4.2 : 0;
+    const steerScale = Math.abs(this.speed) > 1.2 ? 12.6 : 5.6;
+    const targetLatVel = steerInput * steerScale + lookSteer + crosswind;
+    this.lateralVel += (targetLatVel - this.lateralVel) * Math.min(1, 10.5 * dt);
 
     // Integrate rider position
     this.px += this.lateralVel * dt;
     this.pz -= this.speed * dt;
+    // Prevent backing past the Susa Palace Gate behind start
+    if (this.pz > 17.5) {
+      this.pz = 17.5;
+      if (this.speed < 0) this.speed = 0;
+    }
 
     // Clamp cleanly to current road / fork / Chaparkhaneh courtyard bounds
     const nextBounds = getRoadBoundsAt(this.pz, this.px);
@@ -875,17 +958,18 @@ export class RoyalRoadGameEngine {
     // Update Mounted Camera, Wide Dynamic FOV, Horse Head & Fluttering Achaemenid Flag
     this.updateRiderRigAndCamera(dt, steerInput);
 
-    // Hoofbeat rhythm
-    if (this.jumpY <= 0.05 && this.speed > 2.5) {
-      this.hoofTimer -= dt * (this.speed / 12);
+    // Hoofbeat rhythm (silent when horse is halted!)
+    const absSpd = Math.abs(this.speed);
+    if (this.jumpY <= 0.05 && absSpd > 1.2) {
+      this.hoofTimer -= dt * Math.max(0.45, absSpd / 12);
       if (this.hoofTimer <= 0) {
         this.hoofTimer = 0.28;
-        this.audio.playStep(true, this.speed > 18, false);
+        this.audio.playStep(true, absSpd > 18, false);
       }
     }
 
     // Ambience update
-    const nearEnemy = this.mountedEnemies.some((e) => e.alive && Math.abs(e.z - this.pz) < 34);
+    const nearEnemy = this.mountedEnemies.some((e) => e.alive && Math.abs(e.z - this.pz) < 38);
     const dawnProgress = Math.max(0, Math.min(1, (-1240 - this.pz) / 300));
     this.audio.updateAmbience(dt, dawnProgress, nearEnemy, false);
 
@@ -961,67 +1045,83 @@ export class RoyalRoadGameEngine {
     }
   }
 
+  private animateBannerCloth(time: number, windAmp: number, windFreq: number): void {
+    const clothGeo = this.courierRig.bannerCloth.geometry;
+    const posAttr = clothGeo.attributes.position as THREE.BufferAttribute;
+    const base = this.courierRig.bannerBasePos;
+    for (let i = 0; i < posAttr.count; i++) {
+      const bx = base[i * 3];
+      const by = base[i * 3 + 1];
+      const factor = Math.max(0, bx / 0.72); // Normalized for 0.72 x 0.72 square Derafsh Shahbaz flag
+      const wave =
+        Math.sin(time * windFreq - bx * 8.2 + by * 2.1) * windAmp * factor +
+        Math.cos(time * (windFreq * 1.45) - bx * 12.0) * (windAmp * 0.35) * factor;
+      posAttr.setZ(i, wave);
+    }
+    posAttr.needsUpdate = true;
+  }
+
   private updateRiderRigAndCamera(dt: number, steerInput: number): void {
-    // Dynamic wider FOV: 76° cruise -> 85° full gallop / Karna horn surge
-    const speedNorm = Math.max(0, Math.min(1, (this.speed - 10) / 19));
+    const absSpd = Math.abs(this.speed);
+    // Dynamic wider FOV: 76° standstill/trot -> 85° full gallop / Karna horn surge
+    const speedNorm = Math.max(0, Math.min(1, (absSpd - 8) / 20));
     const targetFov = 76 + speedNorm * 8.5 + (this.hornBoostTimer > 0 ? 2.5 : 0);
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, 6 * dt);
       this.camera.updateProjectionMatrix();
     }
 
-    // Horse gallop bob & smooth lean into turns
-    this.gallopPhase += dt * (4.5 + this.speed * 0.42);
-    const bobY = this.jumpY > 0.05 ? 0 : Math.sin(this.gallopPhase * 2) * (0.045 + speedNorm * 0.055);
-    const bobX = this.jumpY > 0.05 ? 0 : Math.cos(this.gallopPhase) * 0.035;
+    // Calm horse breathing when halted vs rhythmic gallop bob when riding
+    const movingRatio = Math.min(1, absSpd / 6);
+    this.gallopPhase += dt * (2.2 + absSpd * 0.44);
+    const idleBreath = Math.sin(this.elapsedTime * 2.1) * 0.012;
+    const bobY =
+      this.jumpY > 0.05
+        ? 0
+        : idleBreath * (1 - movingRatio) + Math.sin(this.gallopPhase * 2) * (0.032 + speedNorm * 0.055) * movingRatio;
+    const bobX = this.jumpY > 0.05 ? 0 : Math.cos(this.gallopPhase) * 0.03 * movingRatio;
 
-    const targetHorseYaw = -steerInput * 0.16;
+    const targetHorseYaw = -steerInput * (0.08 + movingRatio * 0.1);
     this.horseYaw += (targetHorseYaw - this.horseYaw) * Math.min(1, 8 * dt);
 
     // Position camera at rider eye height (2.42m atop Nisaean charger)
     this.camera.position.set(this.px + bobX, 2.42 + this.jumpY + bobY, this.pz);
-    const euler = new THREE.Euler(this.camPitch, this.camYaw, -steerInput * 0.025, 'YXZ');
+    const euler = new THREE.Euler(this.camPitch, this.camYaw, -steerInput * 0.025 * movingRatio, 'YXZ');
     this.camera.quaternion.setFromEuler(euler);
 
-    // Anchor horse body & Achaemenid saddle flag to mountGroup so looking sideways keeps horse galloping straight!
+    // Anchor horse body & Achaemenid saddle flag to mountGroup so looking sideways keeps horse oriented straight!
     this.mountGroup.position.set(this.px, 2.42 + this.jumpY + bobY * 0.8, this.pz);
-    this.mountGroup.rotation.set(this.jumpVel * 0.022, this.horseYaw, -steerInput * 0.06);
+    this.mountGroup.rotation.set(this.jumpVel * 0.022, this.horseYaw, -steerInput * 0.05 * movingRatio);
 
-    // Sculpted horse head nodding rhythmically with gallop
-    this.courierRig.horseHeadPivot.rotation.x = Math.sin(this.gallopPhase * 2 - 0.6) * (0.05 + speedNorm * 0.06);
+    // Sculpted horse head nodding gently when breathing or rhythmically with gallop
+    this.courierRig.horseHeadPivot.rotation.x =
+      idleBreath * 1.8 * (1 - movingRatio) + Math.sin(this.gallopPhase * 2 - 0.6) * (0.045 + speedNorm * 0.06) * movingRatio;
     this.courierRig.horseHeadPivot.rotation.y = -steerInput * 0.14;
 
-    // Animate fluttering crimson Achaemenid Derafsh Shahbaz flag cloth!
-    const clothGeo = this.courierRig.bannerCloth.geometry;
-    const posAttr = clothGeo.attributes.position as THREE.BufferAttribute;
-    const base = this.courierRig.bannerBasePos;
-    const windFreq = 6.5 + this.speed * 0.55;
-    const windAmp = 0.04 + speedNorm * 0.075 + (this.weather === 'sandstorm' || this.weather === 'rainstorm' ? 0.04 : 0);
-    for (let i = 0; i < posAttr.count; i++) {
-      const bx = base[i * 3];
-      const by = base[i * 3 + 1];
-      const factor = Math.max(0, bx / 0.84); // 0 at flagpole, 1 at trailing edge
-      const wave =
-        Math.sin(this.elapsedTime * windFreq - bx * 7.2 + by * 2.1) * windAmp * factor +
-        Math.cos(this.elapsedTime * (windFreq * 1.45) - bx * 11.5) * (windAmp * 0.35) * factor;
-      posAttr.setZ(i, wave);
-    }
-    posAttr.needsUpdate = true;
+    // Animate fluttering authentic Square Derafsh Shahbaz flag cloth!
+    const windFreq = 4.6 + absSpd * 0.52;
+    const windAmp =
+      0.024 + speedNorm * 0.072 + (this.weather === 'sandstorm' || this.weather === 'rainstorm' ? 0.038 : 0);
+    this.animateBannerCloth(this.elapsedTime, windAmp, windFreq);
 
-    // Right-hand Akinakes Cavalry Saber swing animation
+    // Right-hand Ornate Royal Akinakes Sword (Chapter I-caliber resting pose + diagonal cavalry cleave)
     if (this.swordTimer > 0) {
       this.swordTimer = Math.max(0, this.swordTimer - dt);
       const t = 1 - this.swordTimer / 0.32;
       const arc = Math.sin(t * Math.PI);
       this.courierRig.swordRig.position.set(
-        0.56 - arc * 0.68 * this.swordSwingDir,
-        -0.32 + arc * 0.16,
-        -0.72 - arc * 0.28
+        0.5 - arc * 0.62 * this.swordSwingDir,
+        -0.36 + arc * 0.16,
+        -0.62 - arc * 0.24
       );
-      this.courierRig.swordRig.rotation.set(-0.22 - arc * 1.1, -0.26 + arc * 1.15 * this.swordSwingDir, 0.16 + arc * 0.9);
+      this.courierRig.swordRig.rotation.set(
+        -arc * 0.65,
+        -0.18 + arc * 1.15 * this.swordSwingDir,
+        0.1 + arc * 0.85 * this.swordSwingDir
+      );
     } else {
-      this.courierRig.swordRig.position.set(0.56, -0.34 + bobY * 0.35, -0.72);
-      this.courierRig.swordRig.rotation.set(-0.22, -0.26, 0.16);
+      this.courierRig.swordRig.position.set(0.5, -0.36 + bobY * 0.4, -0.62);
+      this.courierRig.swordRig.rotation.set(0, -0.18, 0.1);
     }
 
     // Persian Bow quick draw & release visual
@@ -1037,7 +1137,7 @@ export class RoyalRoadGameEngine {
       this.courierRig.swordRig.visible = true;
     }
 
-    // Sealed Imperial Scroll display briefly after swapping horses
+    // Held Real Darius Cylinder Seal + Gold Daric display briefly after swapping horses
     if (this.scrollShowTimer > 0) {
       this.scrollShowTimer = Math.max(0, this.scrollShowTimer - dt);
       this.courierRig.scrollRig.visible = true;
@@ -1143,8 +1243,8 @@ export class RoyalRoadGameEngine {
           e.fallTimer += dt * 2.4;
           const t = Math.min(1, e.fallTimer);
           e.rig.riderTorso.rotation.z = t * 1.45;
-          e.rig.riderTorso.position.y = 1.65 - t * 1.1;
-          e.rig.horseBody.position.x += dt * 4.5 * (e.targetOffsetX >= 0 ? 1 : -1);
+          e.rig.riderTorso.position.y = 1.72 - t * 1.15;
+          e.rig.horseBody.position.x += dt * 4.5 * (e.joustOffset >= 0 ? 1 : -1);
           e.rig.root.position.set(e.x, 0, e.z);
         }
         continue;
@@ -1157,54 +1257,110 @@ export class RoyalRoadGameEngine {
         }
       }
 
-      // Engage only when player gets within 68m ahead (and in matching branch if forked)
-      const dz = e.z - this.pz; // negative means enemy is ahead of player
-      if (dz < -68 || dz > 36) continue;
+      // Skip enemies in the other parallel fork branch
       if (e.branch !== 'main' && this.routeBranch !== 'main' && e.branch !== this.routeBranch) continue;
 
-      // Match player's pace to ride alongside & harass the Royal Courier!
-      const desiredZ = this.pz + e.targetOffsetZ;
-      const bounds = getRoadBoundsAt(e.z, e.x);
-      const desiredX = Math.max(
-        bounds.minX + 1.1,
-        Math.min(bounds.maxX - 1.1, this.px + e.targetOffsetX)
-      );
+      const dz = e.z - this.pz; // Negative = ahead of courier, Positive = behind courier
+      if (e.state === 'idle') {
+        // Wait facing +Z (looking straight down the road toward the oncoming courier) until within 94m!
+        e.rig.root.rotation.y = 0;
+        e.rig.hpBarGroup.lookAt(this.camera.position);
+        if (dz < 4 && dz > -94) {
+          e.state = 'charge';
+        }
+        continue;
+      }
 
-      const moveZ = Math.max(-29, Math.min(-6, (desiredZ - e.z) * 2.4 - this.speed * 0.96));
-      e.z += moveZ * dt;
-      e.x += (desiredX - e.x) * Math.min(1, 3.2 * dt);
+      // If player galloped far ahead, disengage cleanly
+      if (dz > 40) continue;
+
+      const bounds = getRoadBoundsAt(e.z, e.x);
+      let targetVx = 0;
+      let targetVz = 0;
+
+      if (e.state === 'charge') {
+        // HEAD-ON CHARGE straight toward the courier (+Z)!
+        const chargeSpeed = e.role === 'captain' ? 16.5 : e.role === 'lancer' ? 13.8 : 11.2;
+        targetVz = chargeSpeed;
+        const desiredX = Math.max(
+          bounds.minX + 1.0,
+          Math.min(bounds.maxX - 1.0, this.px + e.joustOffset)
+        );
+        targetVx = Math.max(-7.5, Math.min(7.5, (desiredX - e.x) * 2.4));
+
+        // Once the raider thunders past the courier (14m behind), switch to wheel-around state
+        if (dz > 14) {
+          e.state = 'wheel';
+          e.joustOffset = -e.joustOffset;
+        }
+      } else {
+        // WHEEL-AROUND: If the courier slowed down or stopped, wheel back ahead to charge again!
+        if (this.speed < 9.5 && dz < 36) {
+          targetVz = -14.5;
+          const desiredX = Math.max(
+            bounds.minX + 1.1,
+            Math.min(bounds.maxX - 1.1, this.px + e.joustOffset * 1.45)
+          );
+          targetVx = Math.max(-6.5, Math.min(6.5, (desiredX - e.x) * 2.0));
+          if (dz < -24) {
+            e.state = 'charge';
+          }
+        } else {
+          // Courier galloped past at full speed — raider slows down behind
+          targetVz = 3.5;
+          targetVx = 0;
+        }
+      }
+
+      e.vx += (targetVx - e.vx) * Math.min(1, 5.5 * dt);
+      e.vz += (targetVz - e.vz) * Math.min(1, 5.5 * dt);
+      e.x += e.vx * dt;
+      e.z += e.vz * dt;
 
       const nextB = getRoadBoundsAt(e.z, e.x);
       e.x = Math.max(nextB.minX + 0.9, Math.min(nextB.maxX - 0.9, e.x));
-
       e.rig.root.position.set(e.x, 0, e.z);
+
+      // Smoothly orient horse & rider directly in their travel direction (facing +Z head-on during charge!)
+      const spd = Math.hypot(e.vx, e.vz);
+      if (spd > 0.6) {
+        const desiredYaw = Math.atan2(e.vx, e.vz);
+        let diff = desiredYaw - e.rig.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        e.rig.root.rotation.y += diff * Math.min(1, 7.5 * dt);
+      }
+
       e.rig.hpBarGroup.lookAt(this.camera.position);
 
-      // Galloping horse legs animation
-      e.animPhase += dt * (8.5 + Math.abs(moveZ) * 0.35);
+      // Multi-segment sculpted horse legs gallop animation
+      e.animPhase += dt * (6.5 + spd * 0.42);
       e.rig.legs[0].rotation.x = Math.sin(e.animPhase) * 0.62;
-      e.rig.legs[1].rotation.x = Math.sin(e.animPhase + 0.8) * 0.62;
+      e.rig.legs[1].rotation.x = Math.sin(e.animPhase + 0.85) * 0.62;
       e.rig.legs[2].rotation.x = -Math.sin(e.animPhase) * 0.62;
-      e.rig.legs[3].rotation.x = -Math.sin(e.animPhase + 0.8) * 0.62;
+      e.rig.legs[3].rotation.x = -Math.sin(e.animPhase + 0.85) * 0.62;
       e.rig.horseBody.position.y = Math.abs(Math.sin(e.animPhase)) * 0.14;
 
-      // Turn rider torso toward courier
-      const lookAng = Math.atan2(this.px - e.x, this.pz - e.z);
-      e.rig.riderTorso.rotation.y = Math.max(-1.1, Math.min(1.1, lookAng * 0.45));
+      // Turn rider upper torso slightly toward courier while charging
+      const worldToPlayer = Math.atan2(this.px - e.x, this.pz - e.z);
+      let relTorso = worldToPlayer - e.rig.root.rotation.y;
+      while (relTorso > Math.PI) relTorso -= Math.PI * 2;
+      while (relTorso < -Math.PI) relTorso += Math.PI * 2;
+      e.rig.riderTorso.rotation.y = Math.max(-0.85, Math.min(0.85, relTorso * 0.55));
 
-      // Combat attacks
+      // Combat attacks while charging head-on!
       e.attackCd -= dt;
       const dist = Math.hypot(e.x - this.px, e.z - this.pz);
       if (e.role === 'archer') {
-        if (e.attackCd <= 0 && dist < 34 && dist > 6) {
-          e.attackCd = 2.35 + Math.random() * 0.8;
-          this.fireEnemyArrow(new THREE.Vector3(e.x, 2.25, e.z));
+        if (e.attackCd <= 0 && dist < 50 && dist > 8 && dz < 4) {
+          e.attackCd = 2.0 + Math.random() * 0.75;
+          this.fireEnemyArrow(new THREE.Vector3(e.x, 2.35, e.z));
         }
       } else {
-        // Lancer / Captain closes in to strike with cavalry lance
-        if (dist < 4.0 && e.attackCd <= 0) {
-          e.attackCd = e.role === 'captain' ? 1.55 : 2.1;
-          e.rig.weaponArm.rotation.x = -0.9;
+        // Lancer / Captain thrusts couched lance as they thunder past your stirrups!
+        if (dist < 4.3 && e.attackCd <= 0) {
+          e.attackCd = e.role === 'captain' ? 1.45 : 1.95;
+          e.rig.weaponArm.rotation.x = -0.85;
           this.damagePlayer(e.role === 'captain' ? 14 : 10);
         } else {
           e.rig.weaponArm.rotation.x += (0 - e.rig.weaponArm.rotation.x) * Math.min(1, 6 * dt);
@@ -1627,7 +1783,7 @@ export class RoyalRoadGameEngine {
 
   private emitHud(): void {
     const distDone = Math.max(0, Math.min(ROYAL_ROAD_TOTAL_DIST, Math.round(ROYAL_ROAD_START_Z - this.pz)));
-    const speedKmh = Math.round(this.speed * 3.6);
+    const speedKmh = Math.round(Math.abs(this.speed) * 3.6);
 
     this.onHudUpdate({
       chapter: 3,
@@ -1649,7 +1805,7 @@ export class RoyalRoadGameEngine {
       forkAhead: this.forkAhead,
       daricCount: this.daricCount,
       hornReady: this.hornCooldown <= 0,
-      royalMapVisible: this.mode === 'intro',
+      royalMapVisible: this.mode === 'intro' && this.introTimer < 10.2,
       royalMapTime: this.introTimer,
       daricShowcase: this.mode === 'end' && this.endTimer >= 6.5,
       elapsedTime: Math.round(this.elapsedTime),

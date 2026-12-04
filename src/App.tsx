@@ -1703,7 +1703,33 @@ export function App() {
       {hud.mode === 'fin' && isCh3 && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#0a0806]/88 p-5 overflow-y-auto">
           <div className="w-full max-w-2xl bg-[#140e09]/96 border border-[#e3b84c]/65 p-6 sm:p-9 flex flex-col items-center text-center gap-4 my-auto">
-            <AchaemenidEmblem className="h-14 w-auto object-contain drop-shadow-[0_0_16px_rgba(232,184,74,0.45)]" />
+            {/* Real historical Gold Daric coin & Darius Cylinder Seal photographs */}
+            <div className="flex flex-wrap items-center justify-center gap-4 w-full">
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-2 border-[#e3b84c]/80 shadow-[0_0_24px_rgba(232,184,74,0.35)] bg-[#1a1308]">
+                  <img
+                    src={`${import.meta.env.BASE_URL}assets/aistudio/image_a16d7b1b.png`}
+                    alt={isFa ? 'سکۀ زرین دریک هخامنشی' : 'Achaemenid Gold Daric Coin'}
+                    className="w-full h-full object-cover scale-110"
+                  />
+                </div>
+                <span className="text-[11px] text-[#e3c778] tracking-wide">
+                  {isFa ? 'سکۀ زرین دریک' : 'Gold Daric Coin'}
+                </span>
+              </div>
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="w-52 sm:w-64 h-28 sm:h-32 overflow-hidden border border-[#e3b84c]/70 shadow-[0_0_24px_rgba(232,184,74,0.28)] bg-[#1a1308]">
+                  <img
+                    src={`${import.meta.env.BASE_URL}assets/aistudio/image_3acdaf29.png`}
+                    alt={isFa ? 'مُهر استوانه‌ای داریوش بزرگ' : 'Cylinder Seal of Darius the Great'}
+                    className="w-full h-full object-cover object-top scale-[1.14]"
+                  />
+                </div>
+                <span className="text-[11px] text-[#e3c778] tracking-wide">
+                  {isFa ? 'مُهر استوانه‌ای داریوش بزرگ' : 'Cylinder Seal of Darius'}
+                </span>
+              </div>
+            </div>
             <h1
               className={`${
                 isFa ? 'text-3xl sm:text-4xl font-bold' : 'font-display text-3xl sm:text-5xl tracking-[0.14em]'
