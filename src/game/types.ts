@@ -1,10 +1,14 @@
 export type Language = 'en' | 'fa';
 
-export type ChapterId = 1 | 2;
+export type ChapterId = 1 | 2 | 3;
 
 export type GameMode = 'title' | 'intro' | 'play' | 'paused' | 'dead' | 'kill' | 'end' | 'fin';
 
 export type HitMarkerType = 'none' | 'hit' | 'crit' | 'stealth' | 'blocked' | 'guardBreak';
+
+export type RoyalWeather = 'clear' | 'sandstorm' | 'rainstorm' | 'fog';
+
+export type RoyalBranch = 'main' | 'weather' | 'ambush';
 
 export interface HudState {
   chapter?: ChapterId;
@@ -28,6 +32,24 @@ export interface HudState {
   torchesTotal?: number;
   inShadow?: boolean;
   lockedTarget?: boolean;
+  // Chapter III — Royal Road & Chaparkhaneh HUD fields
+  horseStamina?: number;
+  horseMaxStamina?: number;
+  speedKmh?: number;
+  distanceDone?: number;
+  totalDistance?: number;
+  relayIndex?: number;
+  relaysTotal?: number;
+  canSwapHorse?: boolean;
+  weather?: RoyalWeather;
+  routeBranch?: RoyalBranch;
+  forkAhead?: boolean;
+  daricCount?: number;
+  hornReady?: boolean;
+  royalMapVisible?: boolean;
+  royalMapTime?: number;
+  daricShowcase?: boolean;
+  elapsedTime?: number;
   alliesAlive: number;
   alliesTotal: number;
   kills: number;

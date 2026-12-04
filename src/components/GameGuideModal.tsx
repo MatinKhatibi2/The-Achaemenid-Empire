@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Language } from '../game/types';
 
-type GuideTab = 'all' | 'shared' | 'ch1' | 'ch2';
+type GuideTab = 'all' | 'shared' | 'ch1' | 'ch2' | 'ch3';
 
 interface GuideItem {
   keys: string;
@@ -19,6 +19,7 @@ interface GuideCopy {
     shared: { title: string; tag: string; items: GuideItem[] };
     ch1: { title: string; tag: string; items: GuideItem[] };
     ch2: { title: string; tag: string; items: GuideItem[] };
+    ch3: { title: string; tag: string; items: GuideItem[] };
   };
 }
 
@@ -30,9 +31,10 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
     backToMenu: 'Return to Menu',
     tabs: {
       all: 'All Sections',
-      shared: 'Both Chapters',
+      shared: 'Chapters I & II',
       ch1: 'Chapter I · Cyrus',
       ch2: 'Chapter II · Darius',
+      ch3: 'Chapter III · Royal Road',
     },
     sections: {
       shared: {
@@ -123,6 +125,42 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
           },
         ],
       },
+      ch3: {
+        title: 'Chapter III Exclusives · The Royal Road & Chaparkhaneh',
+        tag: 'Susa to Sardis Mounted Relay Only',
+        items: [
+          {
+            keys: 'W A S D  ·  Shift',
+            title: 'High-Speed Gallop & Horse Stamina',
+            desc: 'Ride continuously down the Royal Road under the Achaemenid Derafsh Shahbaz banner. Hold Shift to gallop at full speed, but watch your horse’s stamina so it does not become winded.',
+          },
+          {
+            keys: 'Space',
+            title: 'Mounted Leap',
+            desc: 'Vault cleanly over fallen cedar logs, sandstone rockslides, and bandit timber barricades without losing speed.',
+          },
+          {
+            keys: 'LMB  ·  Q / RMB',
+            title: 'Mounted Cavalry Saber & Horse-Archer Bow',
+            desc: 'Turn your head freely to aim while your horse keeps galloping forward. Cleave flanking bandit riders with LMB or loose fast Persian arrows with Q or RMB.',
+          },
+          {
+            keys: 'E',
+            title: 'Flying Chaparkhaneh Horse Swap',
+            desc: 'Ride through each mudbrick Chaparkhaneh courtyard and press E beside the fresh saddled horses to leap onto a new Nisaean steed—restoring full horse stamina, health, and arrows. Swapping at speed awards a Gold Daric.',
+          },
+          {
+            keys: 'F',
+            title: 'Karna Signal Horn',
+            desc: 'Blow the bronze Persian Karna horn for a temporary surge of top speed and brief stamina boost across storms or ambushes.',
+          },
+          {
+            keys: 'Route Forks',
+            title: 'Storm Shortcut vs. Caravan Ambush Road',
+            desc: 'At each fork, steer Left for the shorter Storm Pass (heavier crosswinds & obstacles, lighter bandit patrols) or Right for the Caravan Road (smoother footing & lighter weather, heavier mounted bandit ambushes).',
+          },
+        ],
+      },
     },
   },
   fa: {
@@ -132,9 +170,10 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
     backToMenu: 'بازگشت به منوی اصلی',
     tabs: {
       all: 'همۀ بخش‌ها',
-      shared: 'مشترک در هر دو فصل',
+      shared: 'مشترک فصل ۱ و ۲',
       ch1: 'فصل اول · کوروش',
       ch2: 'فصل دوم · داریوش',
+      ch3: 'فصل سوم · راه شاهی',
     },
     sections: {
       shared: {
@@ -225,6 +264,42 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
           },
         ],
       },
+      ch3: {
+        title: 'ویژگی‌های اختصاصی فصل سوم · راه شاهی و چاپارخانه',
+        tag: 'تنها در فصل سوم (تاخت شوش تا سارد)',
+        items: [
+          {
+            keys: 'W A S D  ·  Shift',
+            title: 'تاخت سواره و مدیریت نفس اسب',
+            desc: 'زیر پرچم سرخ درفش شهباز در طول راه شاهی بتازید. با نگه‌داشتن Shift چهارنعل بروید، اما مراقب نفس اسب باشید تا خسته و کند نشود.',
+          },
+          {
+            keys: 'Space',
+            title: 'پرش اسب از روی موانع',
+            desc: 'در لحظۀ مناسب از روی تنۀ درختان افتاده، سنگ‌ریزه‌ها و موانع چوبی راهزنان بپرید تا سرعتتان کم نشود.',
+          },
+          {
+            keys: 'کلیک چپ  ·  Q / کلیک راست',
+            title: 'شمشیر سواره و کمان‌اندازی روی اسب',
+            desc: 'هنگام تاخت می‌توانید سر خود را آزادانه به اطراف بچرخانید تا سواران مزاحم را با شمشیر آکیناکس (کلیک چپ) یا تیر کمان پارسی (Q یا کلیک راست) از پا درآورید.',
+          },
+          {
+            keys: 'E',
+            title: 'تعویض پرشتاب اسب در چاپارخانه',
+            desc: 'وارد حیاط خشتی هر چاپارخانه شوید و کنار اسب‌های تازه‌نفس کلید E را بزنید تا روی اسب جدید بپرید و نفس اسب، جان و تیرهای کمان کامل شارژ شود. تعویض در حال سرعت یک سکۀ دریک طلا جایزه دارد.',
+          },
+          {
+            keys: 'F',
+            title: 'شیپور کرنای هخامنشی',
+            desc: 'نواختن شیپور کرنا برای چند ثانیه سرعت اسب را به اوج می‌رساند و به عبور از طوفان یا فرار از محاصره کمک می‌کند.',
+          },
+          {
+            keys: 'دوراهی‌های مسیر',
+            title: 'گردنۀ طوفانی یا جادۀ پرکمین',
+            desc: 'در هر دوراهی، مسیر چپ میان‌بُر سریع‌تر با باد و موانع بیشتر و راهزنان کمتر است؛ مسیر راست جادۀ هموارتر با طوفان کمتر اما کمین سنگین‌تر سواران راهزن و کمانداران است.',
+          },
+        ],
+      },
     },
   },
 };
@@ -261,23 +336,28 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
   const showShared = activeTab === 'all' || activeTab === 'shared';
   const showCh1 = activeTab === 'all' || activeTab === 'ch1';
   const showCh2 = activeTab === 'all' || activeTab === 'ch2';
+  const showCh3 = activeTab === 'all' || activeTab === 'ch3';
 
   const renderSection = (
     section: { title: string; tag: string; items: GuideItem[] },
-    accent: 'neutral' | 'ch1' | 'ch2',
+    accent: 'neutral' | 'ch1' | 'ch2' | 'ch3',
   ) => {
     const tagColor =
-      accent === 'ch2'
-        ? 'text-[#f8de8b]'
-        : accent === 'ch1'
-          ? 'text-[#9bc2ff]'
-          : 'text-[#bfb28d]';
+      accent === 'ch3'
+        ? 'text-[#ffcf73]'
+        : accent === 'ch2'
+          ? 'text-[#f8de8b]'
+          : accent === 'ch1'
+            ? 'text-[#9bc2ff]'
+            : 'text-[#bfb28d]';
     const headerBorder =
-      accent === 'ch2'
-        ? 'border-[#e3b84c]/55'
-        : accent === 'ch1'
-          ? 'border-[#6b95e8]/45'
-          : 'border-[#d9b252]/30';
+      accent === 'ch3'
+        ? 'border-[#d48b3b]/60'
+        : accent === 'ch2'
+          ? 'border-[#e3b84c]/55'
+          : accent === 'ch1'
+            ? 'border-[#6b95e8]/45'
+            : 'border-[#d9b252]/30';
 
     return (
       <section className="flex flex-col">
@@ -410,7 +490,7 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
 
           {/* Interactive Chapter Filter Tabs */}
           <div className="flex flex-wrap items-center gap-2">
-            {(['all', 'shared', 'ch1', 'ch2'] as GuideTab[]).map((tab) => {
+            {(['all', 'shared', 'ch1', 'ch2', 'ch3'] as GuideTab[]).map((tab) => {
               const isActive = activeTab === tab;
               return (
                 <button
@@ -437,6 +517,7 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
           {showShared && renderSection(copy.sections.shared, 'neutral')}
           {showCh1 && renderSection(copy.sections.ch1, 'ch1')}
           {showCh2 && renderSection(copy.sections.ch2, 'ch2')}
+          {showCh3 && renderSection(copy.sections.ch3, 'ch3')}
         </div>
 
         {/* Clean Footer Action */}

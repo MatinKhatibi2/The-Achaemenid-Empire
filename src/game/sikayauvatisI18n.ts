@@ -15,6 +15,11 @@ export interface EmpireMenuStrings {
   chapter2Cta: string;
   chapter2Locked: string;
   chapter2LockedHint: string;
+  chapter3Tag: string;
+  chapter3Title: string;
+  chapter3Sub: string;
+  chapter3Cta: string;
+  chapter3Done: string;
   skipIntro: string;
   gameGuideBtn: string;
 }
@@ -86,7 +91,7 @@ export interface SikayauvatisStrings {
 export const EMPIRE_MENU: Record<Language, EmpireMenuStrings> = {
   en: {
     empireTitle: 'THE ACHAEMENID EMPIRE',
-    empireSub: 'Chronicles of Persia · 539–522 BC',
+    empireSub: 'Chronicles of Persia · 539–515 BC',
     empireEraTag: 'Imperial Chronicles of Ancient Persia',
     chapter1Tag: 'Chapter I · 539 BC',
     chapter1Title: 'Cyrus the Great',
@@ -99,12 +104,17 @@ export const EMPIRE_MENU: Record<Language, EmpireMenuStrings> = {
     chapter2Cta: 'Enter Chapter II',
     chapter2Locked: 'Locked',
     chapter2LockedHint: 'Conquer Babylon in Chapter I to unlock',
+    chapter3Tag: 'Chapter III · 515 BC',
+    chapter3Title: 'The Royal Road',
+    chapter3Sub: 'Chaparkhaneh Relay · Susa to Sardis',
+    chapter3Cta: 'Enter Chapter III',
+    chapter3Done: 'Delivered',
     skipIntro: 'Skip Prologue',
     gameGuideBtn: 'Game Guide & Controls',
   },
   fa: {
     empireTitle: 'شاهنشاهی هخامنشی',
-    empireSub: 'حماسه پارس باستان · ۵۳۹ تا ۵۲۲ پیش از میلاد',
+    empireSub: 'حماسه پارس باستان · ۵۳۹ تا ۵۱۵ پیش از میلاد',
     empireEraTag: 'روایت‌های تاریخی قلمرو هخامنشی',
     chapter1Tag: 'فصل اول · ۵۳۹ پ.م',
     chapter1Title: 'کوروش بزرگ',
@@ -117,6 +127,11 @@ export const EMPIRE_MENU: Record<Language, EmpireMenuStrings> = {
     chapter2Cta: 'ورود به فصل دوم',
     chapter2Locked: 'قفل',
     chapter2LockedHint: 'پس از فتح بابل در فصل اول باز می‌شود',
+    chapter3Tag: 'فصل سوم · ۵۱۵ پ.م',
+    chapter3Title: 'راه شاهی و چاپارخانه',
+    chapter3Sub: 'پیک سلطنتی · از شوش تا سارد',
+    chapter3Cta: 'ورود به فصل سوم',
+    chapter3Done: 'تحویل شد',
     skipIntro: 'رد کردن مقدمه',
     gameGuideBtn: 'راهنمای بازی و کنترل‌ها',
   },
