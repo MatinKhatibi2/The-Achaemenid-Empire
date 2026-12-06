@@ -2034,7 +2034,7 @@ export class RoyalRoadGameEngine {
     const speedKmh = Math.round(Math.abs(this.speed) * 3.6);
 
     this.onHudUpdate({
-      chapter: 3,
+      chapter: 4,
       mode: this.mode,
       hp: Math.round(this.hp),
       maxHp: this.maxHp,

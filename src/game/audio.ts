@@ -592,6 +592,181 @@ export class AncientAudioEngine {
     src.stop(now + 0.56);
   }
 
+  public playElephantTrumpet(panicked = false): void {
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const dur = panicked ? 1.15 : 1.05;
+
+    // 1. Deep infrasound chest rumble (gives massive physical weight without shrillness)
+    const subOsc = this.ctx.createOscillator();
+    const subLp = this.ctx.createBiquadFilter();
+    const subGain = this.ctx.createGain();
+    subOsc.type = 'triangle';
+    subOsc.frequency.setValueAtTime(panicked ? 68 : 56, now);
+    subOsc.frequency.exponentialRampToValueAtTime(panicked ? 82 : 66, now + 0.28);
+    subOsc.frequency.exponentialRampToValueAtTime(42, now + dur);
+    subLp.type = 'lowpass';
+    subLp.frequency.value = 150;
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(0.24, now + 0.12);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    subOsc.connect(subLp);
+    subLp.connect(subGain);
+    subGain.connect(this.masterGain);
+    subOsc.start(now);
+    subOsc.stop(now + dur + 0.05);
+
+    // 2. Warm brassy trunk bellow with organic 24 Hz throat-flutter vibrato (strictly capped low-pass!)
+    const mainOsc = this.ctx.createOscillator();
+    const harmOsc = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoDepth = this.ctx.createGain();
+    const formant = this.ctx.createBiquadFilter();
+    const warmLp = this.ctx.createBiquadFilter();
+    const bellowGain = this.ctx.createGain();
+
+    mainOsc.type = 'sawtooth';
+    harmOsc.type = 'triangle';
+
+    const fStart = panicked ? 155 : 124;
+    const fPeak = panicked ? 285 : 212;
+    const fEnd = panicked ? 168 : 118;
+
+    mainOsc.frequency.setValueAtTime(fStart, now);
+    mainOsc.frequency.exponentialRampToValueAtTime(fPeak, now + 0.26);
+    mainOsc.frequency.exponentialRampToValueAtTime(fEnd, now + dur);
+
+    harmOsc.frequency.setValueAtTime(fStart * 1.49, now);
+    harmOsc.frequency.exponentialRampToValueAtTime(fPeak * 1.48, now + 0.28);
+    harmOsc.frequency.exponentialRampToValueAtTime(fEnd * 1.45, now + dur);
+
+    // Natural guttural trunk flutter (~22-28 Hz)
+    lfo.type = 'sine';
+    lfo.frequency.value = panicked ? 28 : 22;
+    lfoDepth.gain.value = panicked ? 9 : 6;
+    lfo.connect(lfoDepth);
+    lfoDepth.connect(mainOsc.frequency);
+
+    // Warm nasal trunk resonance, heavily smoothed so zero harsh/annoying treble escapes
+    formant.type = 'peaking';
+    formant.frequency.setValueAtTime(panicked ? 460 : 350, now);
+    formant.frequency.linearRampToValueAtTime(panicked ? 620 : 440, now + 0.32);
+    formant.Q.value = 2.2;
+    formant.gain.value = 5.5;
+
+    warmLp.type = 'lowpass';
+    warmLp.frequency.setValueAtTime(panicked ? 760 : 540, now);
+    warmLp.frequency.linearRampToValueAtTime(panicked ? 880 : 640, now + 0.25);
+    warmLp.frequency.exponentialRampToValueAtTime(240, now + dur);
+    warmLp.Q.value = 1.1;
+
+    bellowGain.gain.setValueAtTime(0.001, now);
+    bellowGain.gain.linearRampToValueAtTime(panicked ? 0.14 : 0.11, now + 0.11);
+    bellowGain.gain.setValueAtTime(panicked ? 0.12 : 0.09, now + 0.48);
+    bellowGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    mainOsc.connect(formant);
+    harmOsc.connect(formant);
+    formant.connect(warmLp);
+    warmLp.connect(bellowGain);
+    bellowGain.connect(this.masterGain);
+
+    mainOsc.start(now);
+    harmOsc.start(now);
+    lfo.start(now);
+    mainOsc.stop(now + dur + 0.05);
+    harmOsc.stop(now + dur + 0.05);
+    lfo.stop(now + dur + 0.05);
+
+    // 3. Soft breathy trunk air-blast layer
+    if (this.noiseBuffer) {
+      const nSrc = this.ctx.createBufferSource();
+      nSrc.buffer = this.noiseBuffer;
+      const nBp = this.ctx.createBiquadFilter();
+      nBp.type = 'bandpass';
+      nBp.frequency.setValueAtTime(panicked ? 540 : 420, now);
+      nBp.Q.value = 1.8;
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(panicked ? 0.07 : 0.05, now + 0.1);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.9);
+      nSrc.connect(nBp);
+      nBp.connect(nGain);
+      nGain.connect(this.masterGain);
+      nSrc.start(now);
+      nSrc.stop(now + dur);
+    }
+  }
+
+  public playElephantStomp(): void {
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(76, now);
+    o.frequency.exponentialRampToValueAtTime(24, now + 0.22);
+    g.gain.setValueAtTime(0.22, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    o.connect(g);
+    g.connect(this.masterGain);
+    o.start(now);
+    o.stop(now + 0.26);
+  }
+
+  public playOilExplosion(): void {
+    if (!this.ctx || !this.masterGain || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    // Deep sub-bass boom
+    const sub = this.ctx.createOscillator();
+    const sg = this.ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(140, now);
+    sub.frequency.exponentialRampToValueAtTime(26, now + 0.52);
+    sg.gain.setValueAtTime(0.36, now);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+    sub.connect(sg);
+    sg.connect(this.masterGain);
+    sub.start(now);
+    sub.stop(now + 0.6);
+
+    // Roaring fire burst noise
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1800, now);
+    lp.frequency.exponentialRampToValueAtTime(220, now + 0.72);
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.linearRampToValueAtTime(0.28, now + 0.04);
+    ng.gain.exponentialRampToValueAtTime(0.001, now + 0.76);
+    src.connect(lp);
+    lp.connect(ng);
+    ng.connect(this.masterGain);
+    src.start(now);
+    src.stop(now + 0.8);
+  }
+
+  public playFormationOrder(kind: 1 | 2 | 3): void {
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime;
+    const notes = kind === 1 ? [293.66, 369.99] : kind === 2 ? [369.99, 440.0, 587.33] : [293.66, 440.0, 587.33];
+    notes.forEach((f, idx) => {
+      const o = this.ctx!.createOscillator();
+      const g = this.ctx!.createGain();
+      o.type = 'triangle';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.001, now + idx * 0.05);
+      g.gain.linearRampToValueAtTime(0.09, now + idx * 0.05 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.28);
+      o.connect(g);
+      g.connect(this.masterGain!);
+      o.start(now + idx * 0.05);
+      o.stop(now + idx * 0.05 + 0.3);
+    });
+  }
+
   public dispose(): void {
     if (this.ctx) {
       this.ctx.close().catch(() => {});

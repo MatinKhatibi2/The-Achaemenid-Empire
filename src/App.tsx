@@ -1,17 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { EmpireMapCanvas } from './components/EmpireMapCanvas';
 import { GameGuideModal } from './components/GameGuideModal';
+import { IndusMapCanvas } from './components/IndusMapCanvas';
 import { RoyalRoadMapCanvas } from './components/RoyalRoadMapCanvas';
 import { BabylonGameEngine } from './game/engine';
 import { STRINGS } from './game/i18n';
+import { IndusGameEngine } from './game/indusEngine';
+import { INDUS_STRINGS } from './game/indusI18n';
 import { RoyalRoadGameEngine } from './game/royalRoadEngine';
 import { ROYAL_ROAD_STRINGS } from './game/royalRoadI18n';
 import { SikayauvatisGameEngine } from './game/sikayauvatisEngine';
 import { EMPIRE_MENU, SIKAYAUVATIS_STRINGS } from './game/sikayauvatisI18n';
-import type { ChapterId, HudState, Language } from './game/types';
+import type { ChapterId, HudState, IndusFormation, Language } from './game/types';
 
-const UNLOCK_STORAGE_KEY = 'achaemenid_ch2_unlocked';
-const CH3_DONE_STORAGE_KEY = 'achaemenid_ch3_done';
+const LEGACY_CH1_UNLOCK_KEY = 'achaemenid_ch2_unlocked';
+const CH1_DONE_STORAGE_KEY = 'achaemenid_done_ch1';
+const CH2_DONE_STORAGE_KEY = 'achaemenid_done_ch2';
+const CH3_DONE_STORAGE_KEY = 'achaemenid_done_ch3_indus';
+const CH4_DONE_STORAGE_KEY = 'achaemenid_done_ch4_royal';
 
 const INITIAL_HUD: HudState = {
   chapter: 1,
@@ -62,19 +68,39 @@ const INITIAL_HUD: HudState = {
   muted: false,
 };
 
-function readCh2Unlocked(): boolean {
+function readCh1Done(): boolean {
   try {
-    return window.localStorage.getItem(UNLOCK_STORAGE_KEY) === '1';
+    return (
+      window.localStorage.getItem(CH1_DONE_STORAGE_KEY) === '1' ||
+      window.localStorage.getItem(LEGACY_CH1_UNLOCK_KEY) === '1'
+    );
   } catch {
     return false;
   }
 }
 
-function saveCh2Unlocked(): void {
+function saveCh1Done(): void {
   try {
-    window.localStorage.setItem(UNLOCK_STORAGE_KEY, '1');
+    window.localStorage.setItem(CH1_DONE_STORAGE_KEY, '1');
+    window.localStorage.setItem(LEGACY_CH1_UNLOCK_KEY, '1');
   } catch {
     // ignore storage errors in restricted iframes
+  }
+}
+
+function readCh2Done(): boolean {
+  try {
+    return window.localStorage.getItem(CH2_DONE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveCh2Done(): void {
+  try {
+    window.localStorage.setItem(CH2_DONE_STORAGE_KEY, '1');
+  } catch {
+    // ignore
   }
 }
 
@@ -89,6 +115,22 @@ function readCh3Done(): boolean {
 function saveCh3Done(): void {
   try {
     window.localStorage.setItem(CH3_DONE_STORAGE_KEY, '1');
+  } catch {
+    // ignore
+  }
+}
+
+function readCh4Done(): boolean {
+  try {
+    return window.localStorage.getItem(CH4_DONE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function saveCh4Done(): void {
+  try {
+    window.localStorage.setItem(CH4_DONE_STORAGE_KEY, '1');
   } catch {
     // ignore
   }
@@ -219,6 +261,44 @@ const CyrusCylinderSvg: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+/** Bespoke inline SVG: Pure Gold Apadana Foundation Tablet (DPh) in its Persepolis Stone Coffer */
+const ApadanaGoldTabletSvg: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 240 120" className={className} fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="apadanaStone" x1="0" y1="0" x2="240" y2="120" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#6c645a" />
+        <stop offset="50%" stopColor="#857b6f" />
+        <stop offset="100%" stopColor="#4f4941" />
+      </linearGradient>
+      <linearGradient id="apadanaGold" x1="48" y1="14" x2="192" y2="106" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#b88424" />
+        <stop offset="32%" stopColor="#f9df7b" />
+        <stop offset="58%" stopColor="#e4b640" />
+        <stop offset="100%" stopColor="#a7721b" />
+      </linearGradient>
+    </defs>
+    {/* Carved Persepolis Limestone Foundation Box */}
+    <rect x="20" y="6" width="200" height="108" rx="4" fill="url(#apadanaStone)" stroke="#c8ab68" strokeWidth="1.2" />
+    <rect x="32" y="14" width="176" height="92" rx="2" fill="#2c261f" stroke="#9d8d76" strokeWidth="1" />
+    {/* Hammered Pure Gold Trilingual Cuneiform Plaque (DPh) */}
+    <rect x="44" y="20" width="152" height="80" rx="2" fill="url(#apadanaGold)" stroke="#fff0b3" strokeWidth="1.5" />
+    <rect x="50" y="26" width="140" height="68" fill="none" stroke="#8a5e10" strokeWidth="0.9" opacity="0.7" />
+    {/* 3 Cuneiform Register Bands: Old Persian, Elamite, Babylonian */}
+    {[34, 44, 54, 66, 76, 86].map((y, idx) => (
+      <g key={y} opacity={0.78 - (idx % 2) * 0.08}>
+        <line x1="56" y1={y} x2="184" y2={y} stroke="#6c4508" strokeWidth="0.75" />
+        {[60, 74, 90, 106, 122, 138, 154, 170].map((x) => (
+          <path
+            key={x}
+            d={`M${x} ${y - 4.5} L${x + 6} ${y - 3} L${x} ${y - 1.5} Z M${x + 8} ${y - 5} L${x + 9.5} ${y - 1.2} L${x + 6.8} ${y - 1.2} Z`}
+            fill="#4d2e04"
+          />
+        ))}
+      </g>
+    ))}
+  </svg>
+);
+
 const SpearIcon: React.FC = () => (
   <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8">
     <path d="M4 20 L18 6" strokeLinecap="round" />
@@ -284,7 +364,17 @@ const GuideBookIcon: React.FC = () => (
   </svg>
 );
 
-type ActiveEngine = BabylonGameEngine | SikayauvatisGameEngine | RoyalRoadGameEngine;
+const ChevronIcon: React.FC<{ dir: 'left' | 'right' }> = ({ dir }) => (
+  <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
+    {dir === 'left' ? (
+      <path d="M15 6 L9 12 L15 18" strokeLinecap="square" strokeLinejoin="miter" />
+    ) : (
+      <path d="M9 6 L15 12 L9 18" strokeLinecap="square" strokeLinejoin="miter" />
+    )}
+  </svg>
+);
+
+type ActiveEngine = BabylonGameEngine | SikayauvatisGameEngine | IndusGameEngine | RoyalRoadGameEngine;
 
 export function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -293,14 +383,21 @@ export function App() {
   const pendingLaunchRef = useRef<ChapterId | null>(null);
 
   const [activeChapter, setActiveChapter] = useState<ChapterId>(1);
-  const [ch2Unlocked, setCh2Unlocked] = useState<boolean>(() => readCh2Unlocked());
+  const [ch1Done, setCh1Done] = useState<boolean>(() => readCh1Done());
+  const [ch2Done, setCh2Done] = useState<boolean>(() => readCh2Done());
   const [ch3Done, setCh3Done] = useState<boolean>(() => readCh3Done());
+  const [ch4Done, setCh4Done] = useState<boolean>(() => readCh4Done());
   const [hud, setHud] = useState<HudState>(INITIAL_HUD);
   const [language, setLanguage] = useState<Language>('en');
   const [flagUrl, setFlagUrl] = useState<string>('');
   const [cuneiformUrl, setCuneiformUrl] = useState<string>('');
   const [isTouch, setIsTouch] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const chapterRailRef = useRef<HTMLDivElement | null>(null);
+
+  const ch2Unlocked = ch1Done;
+  const ch3Unlocked = ch1Done && ch2Done;
+  const ch4Unlocked = ch1Done && ch2Done && ch3Done;
 
   // Touch joystick tracking
   const joyRef = useRef<HTMLDivElement | null>(null);
@@ -319,8 +416,8 @@ export function App() {
     if (activeChapter === 1) {
       const ch1 = new BabylonGameEngine(mountRef.current, (nextHud) => {
         if (nextHud.mode === 'fin') {
-          saveCh2Unlocked();
-          setCh2Unlocked(true);
+          saveCh1Done();
+          setCh1Done(true);
         }
         setHud({ ...nextHud, chapter: 1 });
       });
@@ -330,13 +427,17 @@ export function App() {
       engine = ch1;
     } else if (activeChapter === 2) {
       const ch2 = new SikayauvatisGameEngine(mountRef.current, (nextHud) => {
+        if (nextHud.mode === 'fin') {
+          saveCh2Done();
+          setCh2Done(true);
+        }
         setHud({ ...nextHud, chapter: 2 });
       });
       ch2.setLanguage(languageRef.current);
       setCuneiformUrl(ch2.getCuneiformDataUrl());
       engine = ch2;
-    } else {
-      const ch3 = new RoyalRoadGameEngine(mountRef.current, (nextHud) => {
+    } else if (activeChapter === 3) {
+      const ch3 = new IndusGameEngine(mountRef.current, (nextHud) => {
         if (nextHud.mode === 'fin') {
           saveCh3Done();
           setCh3Done(true);
@@ -346,6 +447,17 @@ export function App() {
       ch3.setLanguage(languageRef.current);
       setCuneiformUrl(ch3.getCuneiformDataUrl());
       engine = ch3;
+    } else {
+      const ch4 = new RoyalRoadGameEngine(mountRef.current, (nextHud) => {
+        if (nextHud.mode === 'fin') {
+          saveCh4Done();
+          setCh4Done(true);
+        }
+        setHud({ ...nextHud, chapter: 4 });
+      });
+      ch4.setLanguage(languageRef.current);
+      setCuneiformUrl(ch4.getCuneiformDataUrl());
+      engine = ch4;
     }
 
     engineRef.current = engine;
@@ -389,6 +501,7 @@ export function App() {
   }, [activeChapter, ch2Unlocked]);
 
   const handleEnterChapter3 = useCallback(() => {
+    if (!ch3Unlocked) return;
     setShowGuide(false);
     if (activeChapter === 3) {
       engineRef.current?.startCampaign(0, false);
@@ -396,12 +509,35 @@ export function App() {
       pendingLaunchRef.current = 3;
       setActiveChapter(3);
     }
+  }, [activeChapter, ch3Unlocked]);
+
+  const handleEnterChapter4 = useCallback(() => {
+    if (!ch4Unlocked) return;
+    setShowGuide(false);
+    if (activeChapter === 4) {
+      engineRef.current?.startCampaign(0, false);
+    } else {
+      pendingLaunchRef.current = 4;
+      setActiveChapter(4);
+    }
+  }, [activeChapter, ch4Unlocked]);
+
+  const handleScrollChapters = useCallback((visualDeltaX: number) => {
+    chapterRailRef.current?.scrollBy({ left: visualDeltaX, behavior: 'smooth' });
+  }, []);
+
+  const handleSetFormation = useCallback((f: IndusFormation) => {
+    if (activeChapter === 3) {
+      (engineRef.current as IndusGameEngine | null)?.setFormation(f);
+    }
   }, [activeChapter]);
 
   const handleStartFull = useCallback(() => {
     if (activeChapter === 2) {
       (engineRef.current as SikayauvatisGameEngine | null)?.startCampaign(0, true, false);
     } else if (activeChapter === 3) {
+      (engineRef.current as IndusGameEngine | null)?.startCampaign(0, true);
+    } else if (activeChapter === 4) {
       (engineRef.current as RoyalRoadGameEngine | null)?.startCampaign(0, true);
     } else {
       engineRef.current?.startCampaign(0, false);
@@ -413,6 +549,10 @@ export function App() {
   }, []);
 
   const handleReplayChapter3 = useCallback(() => {
+    (engineRef.current as IndusGameEngine | null)?.startCampaign(0, false);
+  }, []);
+
+  const handleReplayChapter4 = useCallback(() => {
     (engineRef.current as RoyalRoadGameEngine | null)?.startCampaign(0, false);
   }, []);
 
@@ -447,6 +587,8 @@ export function App() {
     if (activeChapter === 2) {
       (engineRef.current as SikayauvatisGameEngine | null)?.skipIntro();
     } else if (activeChapter === 3) {
+      (engineRef.current as IndusGameEngine | null)?.skipIntro();
+    } else if (activeChapter === 4) {
       (engineRef.current as RoyalRoadGameEngine | null)?.skipIntro();
     }
   }, [activeChapter]);
@@ -502,18 +644,32 @@ export function App() {
 
   const str = STRINGS[language];
   const ch2Str = SIKAYAUVATIS_STRINGS[language];
-  const ch3Str = ROYAL_ROAD_STRINGS[language];
+  const ch3Str = INDUS_STRINGS[language];
+  const ch4Str = ROYAL_ROAD_STRINGS[language];
   const menuStr = EMPIRE_MENU[language];
   const isFa = language === 'fa';
   const isCh1 = activeChapter === 1;
   const isCh2 = activeChapter === 2;
   const isCh3 = activeChapter === 3;
+  const isCh4 = activeChapter === 4;
   const langFont = isFa ? 'font-persian' : '';
 
-  const activeControlsHint = isCh3 ? ch3Str.controlsHint : isCh2 ? ch2Str.controlsHint : str.controlsHint;
-  const activeObjectives = isCh3 ? ch3Str.objectives : isCh2 ? ch2Str.objectives : str.objectives;
-  const activeBossName = isCh2 ? ch2Str.bossName : str.bossName;
-  const activeBossPhases = isCh2 ? ch2Str.bossPhases : str.bossPhases;
+  const activeControlsHint = isCh4
+    ? ch4Str.controlsHint
+    : isCh3
+      ? ch3Str.controlsHint
+      : isCh2
+        ? ch2Str.controlsHint
+        : str.controlsHint;
+  const activeObjectives = isCh4
+    ? ch4Str.objectives
+    : isCh3
+      ? ch3Str.objectives
+      : isCh2
+        ? ch2Str.objectives
+        : str.objectives;
+  const activeBossName = isCh3 ? ch3Str.bossName : isCh2 ? ch2Str.bossName : str.bossName;
+  const activeBossPhases = isCh3 ? ch3Str.bossPhases : isCh2 ? ch2Str.bossPhases : str.bossPhases;
 
   const hitColor =
     hud.hitMarker === 'stealth' || hud.hitMarker === 'guardBreak'
@@ -566,8 +722,17 @@ export function App() {
         />
       )}
 
-      {/* Animated Achaemenid Royal Road Susa -> Sardis Map (Chapter III Prologue) */}
+      {/* Animated Scylax of Caryanda Voyage Map (Chapter III Indus Finale) */}
       {isCh3 && (
+        <IndusMapCanvas
+          visible={Boolean(hud.indusMapVisible)}
+          mapTime={hud.indusMapTime ?? 0}
+          language={language}
+        />
+      )}
+
+      {/* Animated Achaemenid Royal Road Susa -> Sardis Map (Chapter IV Prologue) */}
+      {isCh4 && (
         <RoyalRoadMapCanvas
           visible={Boolean(hud.royalMapVisible)}
           mapTime={hud.royalMapTime ?? 0}
@@ -581,7 +746,7 @@ export function App() {
       {hud.mode === 'play' && (
         <div className="fixed inset-0 z-10 pointer-events-none">
           {/* Top-Left: Vitality, Stamina, Detection, Arsenal & Allies */}
-          <div className="absolute top-4 left-4 flex flex-col gap-2 w-[min(272px,48vw)] bg-[#080d22]/82 border border-[#d9b252]/35 px-3.5 py-2.5">
+          <div className="absolute top-4 left-4 flex flex-col gap-2 w-[min(278px,48vw)] bg-[#080d22]/82 border border-[#d9b252]/35 px-3.5 py-2.5">
             {/* Vitality */}
             <div className="flex flex-col gap-1">
               <div className="flex justify-between items-center text-[11px] tracking-widest text-[#e9d292]">
@@ -601,13 +766,19 @@ export function App() {
               </div>
             </div>
 
-            {/* Stamina (Sprinting & Shield Block OR Horse Stamina in Chapter III) */}
+            {/* Stamina (Sprinting & Shield Block OR Horse Stamina in Chapter IV) */}
             <div className="flex flex-col gap-1">
               <div className="flex justify-between items-center text-[10px] tracking-wider text-[#cfc198]">
                 <span className={isFa ? '' : 'font-display'}>
-                  {isCh3 ? ch3Str.hud.horseStamina : isCh2 && hud.blocking ? ch2Str.hud.blocking : str.hud.stamina}
+                  {isCh4
+                    ? ch4Str.hud.horseStamina
+                    : (isCh2 || isCh3) && hud.blocking
+                      ? isCh3
+                        ? ch3Str.hud.blocking
+                        : ch2Str.hud.blocking
+                      : str.hud.stamina}
                 </span>
-                <span className="tabular-nums">{isCh3 ? hud.horseStamina ?? hud.stamina : hud.stamina}%</span>
+                <span className="tabular-nums">{isCh4 ? hud.horseStamina ?? hud.stamina : hud.stamina}%</span>
               </div>
               <div className="h-1.5 w-full bg-[#0d1428] border border-[#d9b252]/35">
                 <div
@@ -615,12 +786,12 @@ export function App() {
                   style={{
                     transform: `scaleX(${Math.max(
                       0,
-                      (isCh3 ? hud.horseStamina ?? hud.stamina : hud.stamina) /
-                        (isCh3 ? hud.horseMaxStamina ?? 100 : hud.maxStamina)
+                      (isCh4 ? hud.horseStamina ?? hud.stamina : hud.stamina) /
+                        (isCh4 ? hud.horseMaxStamina ?? 100 : hud.maxStamina)
                     )})`,
-                    background: isCh3
+                    background: isCh4
                       ? 'linear-gradient(90deg, #b87a1d 0%, #f7d66b 100%)'
-                      : isCh2 && hud.blocking
+                      : (isCh2 || isCh3) && hud.blocking
                         ? 'linear-gradient(90deg, #b98324 0%, #ffe07d 100%)'
                         : 'linear-gradient(90deg, #2d7d6e 0%, #65c9a8 100%)',
                   }}
@@ -628,20 +799,20 @@ export function App() {
               </div>
             </div>
 
-            {isCh3 ? (
+            {isCh4 ? (
               <>
-                {/* Chapter III: Speed, Distance to Sardis & Weather/Branch */}
+                {/* Chapter IV: Speed, Distance to Sardis & Weather/Branch */}
                 <div className="flex items-center justify-between pt-1 text-[11px] text-[#f2dfaa] tabular-nums">
                   <span>
-                    {ch3Str.hud.speed}: <strong className="text-[#ffe28a]">{hud.speedKmh ?? 0}</strong> {ch3Str.hud.kmh}
+                    {ch4Str.hud.speed}: <strong className="text-[#ffe28a]">{hud.speedKmh ?? 0}</strong> {ch4Str.hud.kmh}
                   </span>
                   <span className="text-[#d9b252]/40">·</span>
                   <span>
-                    {ch3Str.hud.distanceLabel}:{' '}
+                    {ch4Str.hud.distanceLabel}:{' '}
                     <strong className="text-[#ffe28a]">
                       {Math.max(0, (hud.totalDistance ?? 1548) - (hud.distanceDone ?? 0))}
                     </strong>
-                    {ch3Str.hud.sardisRemaining}
+                    {ch4Str.hud.sardisRemaining}
                   </span>
                 </div>
                 <div className="flex items-center justify-between pt-1.5 border-t border-[#d9b252]/25 text-xs text-[#f2dfaa] gap-1.5">
@@ -651,17 +822,65 @@ export function App() {
                   </div>
                   <span className="text-[#d9b252]/40">·</span>
                   <span className="text-[11px] text-[#e8d49b]">
-                    {ch3Str.hud.relays}: <strong className="text-[#ffe28a]">{hud.relayIndex ?? 0}/{hud.relaysTotal ?? 3}</strong>
+                    {ch4Str.hud.relays}: <strong className="text-[#ffe28a]">{hud.relayIndex ?? 0}/{hud.relaysTotal ?? 3}</strong>
                   </span>
                   <span className="text-[#d9b252]/40">·</span>
                   <span className="text-[11px] text-[#f6d97e] tabular-nums">
-                    {ch3Str.hud.darics}: <strong>{hud.daricCount ?? 0}</strong>
+                    {ch4Str.hud.darics}: <strong>{hud.daricCount ?? 0}</strong>
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[10px] tracking-wider text-[#d9c48c] pt-0.5">
-                  <span>{ch3Str.hud.weather[hud.weather ?? 'clear']}</span>
+                  <span>{ch4Str.hud.weather[hud.weather ?? 'clear']}</span>
                   <span className={hud.hornReady ? 'text-[#8be0a4] font-semibold' : 'text-[#8c816c]'}>
-                    {hud.hornReady ? `[F] ${ch3Str.hud.hornBtn}` : ch3Str.hud.branch[hud.routeBranch ?? 'main']}
+                    {hud.hornReady ? `[F] ${ch4Str.hud.hornBtn}` : ch4Str.hud.branch[hud.routeBranch ?? 'main']}
+                  </span>
+                </div>
+              </>
+            ) : isCh3 ? (
+              <>
+                {/* Chapter III: Indus Valley — Arrows, Fire Arrows, Vanguard Immortals & Elephants Routed */}
+                <div className="flex items-center justify-between pt-1.5 border-t border-[#d9b252]/25 text-xs text-[#f2dfaa] gap-1.5">
+                  <div className="flex items-center gap-1" title="Persian Bow (Q)">
+                    <BowIcon />
+                    <span className="tabular-nums font-bold text-[#ffe28a]">{hud.arrows ?? 0}</span>
+                  </div>
+                  <span className="text-[#d9b252]/40">·</span>
+                  <div
+                    className={`flex items-center gap-1 ${
+                      (hud.fireArrows ?? 0) > 0 ? 'text-[#ff9c42]' : 'text-[#9c8c6c]'
+                    }`}
+                    title="Fire Arrows (Ignite at Brazier [E])"
+                  >
+                    <FlameIcon />
+                    <span className="tabular-nums font-bold">
+                      {hud.fireArrows ?? 0}/{hud.maxFireArrows ?? 5}
+                    </span>
+                  </div>
+                  <span className="text-[#d9b252]/40">·</span>
+                  <div className="flex items-center gap-1">
+                    <ShieldIcon />
+                    <span
+                      className={`tabular-nums font-bold ${
+                        hud.alliesAlive <= 2 ? 'text-[#f87171]' : 'text-[#ffe28a]'
+                      }`}
+                    >
+                      {hud.alliesAlive}/{hud.alliesTotal}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[10px] tracking-wider text-[#d9c48c] pt-0.5 tabular-nums">
+                  <span>
+                    {ch3Str.hud.elephants}:{' '}
+                    <strong className="text-[#ffe28a]">
+                      {hud.elephantsRouted ?? 0}/{hud.elephantsTotal ?? 6}
+                    </strong>
+                  </span>
+                  <span className={hud.lockedTarget ? 'text-[#ffe078] font-semibold' : hud.hornReady ? 'text-[#8be0a4] font-semibold' : 'text-[#8c816c]'}>
+                    {hud.lockedTarget
+                      ? ch3Str.hud.locked
+                      : hud.hornReady
+                        ? `[F] ${ch3Str.hud.hornBtn}`
+                        : ch3Str.hud.formationShort[hud.formation ?? 'shield']}
                   </span>
                 </div>
               </>
@@ -737,6 +956,48 @@ export function App() {
             )}
           </div>
 
+          {/* Top-Center: Active War Elephant HP & Panic Meter (Chapter III — Act II Elephants) */}
+          {isCh3 && !hud.bossVisible && hud.elephantPanic !== undefined && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 w-[min(410px,68vw)] bg-[#140e08]/88 border border-[#e3b84c]/55 px-4 py-2 text-center">
+              <div className="flex items-center justify-between text-xs tracking-widest text-[#f6dc8d] mb-1">
+                <span className={isFa ? 'font-bold' : 'font-display font-bold'}>
+                  {hud.elephantLabel ?? ch3Str.hud.elephants}
+                </span>
+                <span
+                  className={`text-[11px] font-bold tabular-nums ${
+                    hud.elephantStampeding ? 'text-[#ff7043]' : 'text-[#f5c75d]'
+                  }`}
+                >
+                  {hud.elephantStampeding
+                    ? ch3Str.hud.stampedeLabel
+                    : `${ch3Str.hud.panicLabel}: ${hud.elephantPanic}%`}
+                </span>
+              </div>
+              {hud.elephantHp !== undefined && hud.elephantMaxHp !== undefined && (
+                <div className="h-1.5 w-full bg-[#1f120b] border border-[#e3b84c]/45 mb-1.5">
+                  <div
+                    className="h-full origin-left transition-transform duration-100"
+                    style={{
+                      transform: `scaleX(${Math.max(0, hud.elephantHp / Math.max(1, hud.elephantMaxHp))})`,
+                      background: 'linear-gradient(90deg, #7c2d12, #d97706)',
+                    }}
+                  />
+                </div>
+              )}
+              <div className="h-2 w-full bg-[#1a0d0a] border border-[#ff9c42]/60">
+                <div
+                  className="h-full origin-left transition-transform duration-100"
+                  style={{
+                    transform: `scaleX(${Math.max(0, Math.min(1, hud.elephantPanic / 100))})`,
+                    background: hud.elephantStampeding
+                      ? 'linear-gradient(90deg, #dc2626, #fde047)'
+                      : 'linear-gradient(90deg, #c2410c, #f59e0b, #fef08a)',
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Top-Center: Boss Bar & Telegraphs */}
           {hud.bossVisible && (
             <div className="absolute top-4 left-1/2 -translate-x-1/2 w-[min(460px,70vw)] bg-[#0b102c]/88 border border-[#e3b84c]/55 px-4 py-2.5 text-center">
@@ -749,16 +1010,40 @@ export function App() {
                   className="h-full origin-left transition-transform duration-100"
                   style={{
                     transform: `scaleX(${Math.max(0, hud.bossHp / hud.bossMaxHp)})`,
-                    background: isCh2
-                      ? hud.bossPhase === 3
-                        ? 'linear-gradient(90deg, #9b1c1c, #ff7b1c)'
-                        : 'linear-gradient(90deg, #3b1854, #8b3dc2, #e8a448)'
-                      : hud.bossPhase === 3
-                        ? 'linear-gradient(90deg, #9b1c1c, #f59e0b)'
-                        : 'linear-gradient(90deg, #214099, #8c6be8, #e8c76a)',
+                    background: isCh3
+                      ? hud.bossPhase === 1
+                        ? 'linear-gradient(90deg, #8b3a12, #d97706, #f7d66b)'
+                        : 'linear-gradient(90deg, #8b1e1b, #e6492d, #f5b942)'
+                      : isCh2
+                        ? hud.bossPhase === 3
+                          ? 'linear-gradient(90deg, #9b1c1c, #ff7b1c)'
+                          : 'linear-gradient(90deg, #3b1854, #8b3dc2, #e8a448)'
+                        : hud.bossPhase === 3
+                          ? 'linear-gradient(90deg, #9b1c1c, #f59e0b)'
+                          : 'linear-gradient(90deg, #214099, #8c6be8, #e8c76a)',
                   }}
                 />
               </div>
+              {/* Royal War Elephant Live Panic Meter inside Boss Bar (Phase I) */}
+              {isCh3 && hud.bossPhase === 1 && hud.elephantPanic !== undefined && (
+                <div className="mt-1.5">
+                  <div className="flex justify-between text-[10px] tracking-wider text-[#f6d27a] mb-0.5 tabular-nums">
+                    <span>{ch3Str.hud.panicLabel}</span>
+                    <span>
+                      {hud.elephantStampeding ? ch3Str.hud.stampedeLabel : `${hud.elephantPanic}%`}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full bg-[#1b0e08] border border-[#ff9c42]/55">
+                    <div
+                      className="h-full origin-left transition-transform duration-100"
+                      style={{
+                        transform: `scaleX(${Math.max(0, Math.min(1, hud.elephantPanic / 100))})`,
+                        background: 'linear-gradient(90deg, #b91c1c, #f59e0b, #fde047)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
               <div className="mt-1.5 text-[11px] tracking-wider font-semibold min-h-[16px]">
                 {hud.bossTelegraph ? (
                   <span className="text-[#ff9c42]">{hud.bossTelegraph}</span>
@@ -810,7 +1095,7 @@ export function App() {
 
           {/* Minimal Center Aim Crosshair & Hitmarker */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
-            {isCh2 && hud.lockedTarget && (
+            {(isCh2 || isCh3) && hud.lockedTarget && (
               <svg viewBox="0 0 36 36" className="w-9 h-9 absolute" fill="none" stroke="#ffd86b" strokeWidth="1.6">
                 <path d="M9 4 H4 V9" />
                 <path d="M27 4 H32 V9" />
@@ -822,7 +1107,7 @@ export function App() {
               className="w-1.5 h-1.5 rotate-45 border border-[#f5da8b]/85 bg-[#f5da8b]/45"
               style={{
                 transform: hud.hitMarker !== 'none' ? 'rotate(45deg) scale(1.6)' : 'rotate(45deg)',
-                borderColor: isCh2 && hud.lockedTarget && hud.hitMarker === 'none' ? '#ffe078' : hitColor,
+                borderColor: (isCh2 || isCh3) && hud.lockedTarget && hud.hitMarker === 'none' ? '#ffe078' : hitColor,
                 transition: 'transform 100ms ease-out',
               }}
             />
@@ -846,20 +1131,30 @@ export function App() {
             </div>
           )}
 
-          {/* Contextual Chaparkhaneh Flying Horse Swap Prompt (Chapter III) */}
-          {isCh3 && hud.canSwapHorse && (
+          {/* Contextual Brazier Fire Arrow Ignition Prompt (Chapter III) */}
+          {isCh3 && hud.canIgniteBrazier && (
             <div className="absolute top-[63%] left-1/2 -translate-x-1/2 text-center">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#161006]/90 border border-[#f5c75d]/80 text-[#ffe899] text-sm font-bold tracking-wider">
-                <span>{ch3Str.hud.swapPrompt}</span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#1b0f06]/90 border border-[#ff9c42]/75 text-[#ffe19c] text-xs font-semibold tracking-wider">
+                <FlameIcon />
+                <span>{ch3Str.hud.ignitePrompt}</span>
               </div>
             </div>
           )}
 
-          {/* Contextual Route Fork Sign Banner (Chapter III) */}
-          {isCh3 && hud.forkAhead && (
+          {/* Contextual Chaparkhaneh Flying Horse Swap Prompt (Chapter IV) */}
+          {isCh4 && hud.canSwapHorse && (
+            <div className="absolute top-[63%] left-1/2 -translate-x-1/2 text-center">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#161006]/90 border border-[#f5c75d]/80 text-[#ffe899] text-sm font-bold tracking-wider">
+                <span>{ch4Str.hud.swapPrompt}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Contextual Route Fork Sign Banner (Chapter IV) */}
+          {isCh4 && hud.forkAhead && (
             <div className="absolute top-16 left-1/2 -translate-x-1/2 text-center w-[min(640px,90vw)]">
               <div className="px-4 py-1.5 bg-[#0a1026]/86 border border-[#e3b84c]/60 text-[#f8de8b] text-xs sm:text-sm font-semibold">
-                {ch3Str.hud.forkPrompt}
+                {ch4Str.hud.forkPrompt}
               </div>
             </div>
           )}
@@ -873,6 +1168,36 @@ export function App() {
               >
                 {hud.callout}
               </div>
+            </div>
+          )}
+
+          {/* Chapter III Tactical Immortals Formation Bar (Desktop bottom-center) */}
+          {isCh3 && !isTouch && (
+            <div
+              className={`absolute left-1/2 -translate-x-1/2 pointer-events-auto flex items-center gap-1.5 bg-[#090e22]/85 border border-[#d9b252]/40 p-1 ${
+                !hud.pointerLocked ? 'bottom-12' : 'bottom-4'
+              }`}
+              dir={isFa ? 'rtl' : 'ltr'}
+            >
+              {(['shield', 'split', 'charge'] as IndusFormation[]).map((fm) => {
+                const active = (hud.formation ?? 'shield') === fm;
+                return (
+                  <button
+                    key={fm}
+                    type="button"
+                    onClick={() => handleSetFormation(fm)}
+                    className={`px-3 py-1 text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
+                      isFa ? 'font-persian font-semibold' : 'font-display tracking-wider font-semibold'
+                    } ${
+                      active
+                        ? 'bg-[#e3b84c] text-[#140e04]'
+                        : 'text-[#e5d29c] hover:bg-[#172347] hover:text-[#fff3cc]'
+                    }`}
+                  >
+                    {ch3Str.hud.formations[fm]}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -907,12 +1232,24 @@ export function App() {
                       <FlameIcon />
                     </button>
                   )}
-                  {isCh2 && (
+                  {isCh3 && hud.canIgniteBrazier && (
                     <button
                       type="button"
                       onPointerDown={(e) => {
                         e.preventDefault();
-                        (engineRef.current as SikayauvatisGameEngine | null)?.toggleTargetLock();
+                        (engineRef.current as IndusGameEngine | null)?.triggerIgniteBrazier();
+                      }}
+                      className="w-14 h-14 rounded-full border border-[#ff9c42] bg-[#2c1507]/92 text-[#ffe088] flex items-center justify-center"
+                    >
+                      <FlameIcon />
+                    </button>
+                  )}
+                  {(isCh2 || isCh3) && (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        (engineRef.current as SikayauvatisGameEngine | IndusGameEngine | null)?.toggleTargetLock();
                       }}
                       className={`w-14 h-14 rounded-full border border-[#e8c76a]/80 text-xs ${
                         isFa ? 'font-persian' : 'font-display'
@@ -923,7 +1260,38 @@ export function App() {
                       {ch2Str.hud.lockBtn}
                     </button>
                   )}
-                  {isCh3 && hud.canSwapHorse && (
+                  {isCh3 && (
+                    <>
+                      <button
+                        type="button"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          const order: IndusFormation[] = ['shield', 'split', 'charge'];
+                          const cur = hud.formation ?? 'shield';
+                          const next = order[(order.indexOf(cur) + 1) % order.length];
+                          handleSetFormation(next);
+                        }}
+                        className={`w-14 h-14 rounded-full border border-[#e8c76a]/85 bg-[#121a3a]/88 text-[#ffe28a] text-[10px] font-bold ${
+                          isFa ? 'font-persian' : 'font-display'
+                        }`}
+                      >
+                        {ch3Str.hud.formationShort[hud.formation ?? 'shield']}
+                      </button>
+                      <button
+                        type="button"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          (engineRef.current as IndusGameEngine | null)?.triggerKarnaHorn();
+                        }}
+                        className={`w-14 h-14 rounded-full border border-[#e8c76a]/80 text-xs ${
+                          isFa ? 'font-persian' : 'font-display'
+                        } ${hud.hornReady ? 'bg-[#a61d1c] text-[#ffe89a]' : 'bg-[#080d22]/80 text-[#7d735e]'}`}
+                      >
+                        {ch3Str.hud.hornBtn}
+                      </button>
+                    </>
+                  )}
+                  {isCh4 && hud.canSwapHorse && (
                     <button
                       type="button"
                       onPointerDown={(e) => {
@@ -935,7 +1303,7 @@ export function App() {
                       {isFa ? 'تعویض' : 'SWAP'}
                     </button>
                   )}
-                  {isCh3 && (
+                  {isCh4 && (
                     <>
                       <button
                         type="button"
@@ -947,7 +1315,7 @@ export function App() {
                           isFa ? 'font-persian' : 'font-display'
                         } ${hud.hornReady ? 'bg-[#a61d1c] text-[#ffe89a]' : 'bg-[#080d22]/80 text-[#7d735e]'}`}
                       >
-                        {ch3Str.hud.hornBtn}
+                        {ch4Str.hud.hornBtn}
                       </button>
                       <button
                         type="button"
@@ -959,11 +1327,11 @@ export function App() {
                           isFa ? 'font-persian' : 'font-display'
                         }`}
                       >
-                        {ch3Str.hud.jumpBtn}
+                        {ch4Str.hud.jumpBtn}
                       </button>
                     </>
                   )}
-                  {!isCh3 && (
+                  {!isCh3 && !isCh4 && (
                     <button
                       type="button"
                       onPointerDown={(e) => {
@@ -995,17 +1363,19 @@ export function App() {
                   </button>
                 </div>
                 <div className="flex gap-2.5">
-                  {isCh2 && (
+                  {(isCh2 || isCh3) && (
                     <>
                       <button
                         type="button"
                         onPointerDown={(e) => {
                           e.preventDefault();
-                          (engineRef.current as SikayauvatisGameEngine | null)?.setTouchBlock(true);
+                          (engineRef.current as SikayauvatisGameEngine | IndusGameEngine | null)?.setTouchBlock(true);
                         }}
-                        onPointerUp={() => (engineRef.current as SikayauvatisGameEngine | null)?.setTouchBlock(false)}
+                        onPointerUp={() =>
+                          (engineRef.current as SikayauvatisGameEngine | IndusGameEngine | null)?.setTouchBlock(false)
+                        }
                         onPointerCancel={() =>
-                          (engineRef.current as SikayauvatisGameEngine | null)?.setTouchBlock(false)
+                          (engineRef.current as SikayauvatisGameEngine | IndusGameEngine | null)?.setTouchBlock(false)
                         }
                         className={`w-14 h-14 rounded-full border-2 border-[#e8c76a] flex items-center justify-center ${
                           hud.blocking ? 'bg-[#a61d1c] text-white' : 'bg-[#080d22]/85 text-[#f2d98d]'
@@ -1017,16 +1387,22 @@ export function App() {
                         type="button"
                         onPointerDown={(e) => {
                           e.preventDefault();
-                          (engineRef.current as SikayauvatisGameEngine | null)?.triggerBowShot();
+                          (engineRef.current as SikayauvatisGameEngine | IndusGameEngine | null)?.triggerBowShot();
                         }}
-                        className="w-14 h-14 rounded-full bg-[#3d1c5a]/90 border-2 border-[#e8c76a] text-[#f8e4a0] flex flex-col items-center justify-center text-xs"
+                        className={`w-14 h-14 rounded-full border-2 text-[#f8e4a0] flex flex-col items-center justify-center text-xs ${
+                          isCh3 && (hud.fireArrows ?? 0) > 0
+                            ? 'bg-[#7c2d12]/92 border-[#ff9c42]'
+                            : 'bg-[#3d1c5a]/90 border-[#e8c76a]'
+                        }`}
                       >
                         <BowIcon />
-                        <span className="tabular-nums text-[10px]">{hud.arrows ?? 0}</span>
+                        <span className="tabular-nums text-[10px]">
+                          {isCh3 && (hud.fireArrows ?? 0) > 0 ? `🔥${hud.fireArrows}` : hud.arrows ?? 0}
+                        </span>
                       </button>
                     </>
                   )}
-                  {isCh3 ? (
+                  {isCh4 ? (
                     <button
                       type="button"
                       onPointerDown={(e) => {
@@ -1038,7 +1414,7 @@ export function App() {
                       <BowIcon />
                       <span className="tabular-nums text-[10px]">{hud.arrows ?? 0}</span>
                     </button>
-                  ) : (
+                  ) : !isCh3 ? (
                     <button
                       type="button"
                       onPointerDown={(e) => {
@@ -1050,7 +1426,7 @@ export function App() {
                       <SpearIcon />
                       <span className="tabular-nums text-[10px]">{hud.spears}</span>
                     </button>
-                  )}
+                  ) : null}
                   <button
                     type="button"
                     onPointerDown={(e) => {
@@ -1090,7 +1466,7 @@ export function App() {
           </div>
         )}
 
-      {/* Showcase Title Ribbon for Cyrus Cylinder (Ch1), Behistun Relief (Ch2), or Gold Daric & Darius Seal (Ch3) */}
+      {/* Showcase Title Ribbon for Cyrus Cylinder (Ch1), Behistun Relief (Ch2), Apadana Gold Tablet (Ch3), or Gold Daric (Ch4) */}
       {hud.mode === 'end' && hud.cylinderShowcase && isCh1 && (
         <div className="fixed top-7 left-1/2 -translate-x-1/2 z-20 text-center pointer-events-none">
           <div
@@ -1111,12 +1487,22 @@ export function App() {
         </div>
       )}
 
-      {hud.mode === 'end' && hud.daricShowcase && isCh3 && (
+      {hud.mode === 'end' && hud.apadanaShowcase && isCh3 && (
+        <div className="fixed top-7 left-1/2 -translate-x-1/2 z-20 text-center pointer-events-none">
+          <div
+            className={`${isFa ? 'text-base font-bold' : 'font-display text-sm tracking-[0.28em]'} text-[#f8de8b] bg-[#140e07]/80 border border-[#e3b84c]/55 px-5 py-1.5`}
+          >
+            {ch3Str.victoryTitle} · 518 BC
+          </div>
+        </div>
+      )}
+
+      {hud.mode === 'end' && hud.daricShowcase && isCh4 && (
         <div className="fixed top-7 left-1/2 -translate-x-1/2 z-20 text-center pointer-events-none">
           <div
             className={`${isFa ? 'text-base font-bold' : 'font-display text-sm tracking-[0.28em]'} text-[#f8de8b] bg-[#080d22]/75 border border-[#e3b84c]/45 px-5 py-1.5`}
           >
-            {ch3Str.victoryTitle} · 515 BC
+            {ch4Str.victoryTitle} · 515 BC
           </div>
         </div>
       )}
@@ -1237,119 +1623,227 @@ export function App() {
               />
             )}
 
-            {/* Three Architectural Chapter Cards */}
-            <div
-              className={`grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 w-full max-w-5xl mt-2 ${
-                isFa ? 'text-right' : 'text-left'
-              }`}
-              dir={isFa ? 'rtl' : 'ltr'}
-            >
-              {/* Chapter I: Cyrus the Great — Gates of Babylon */}
-              <div className="bg-[#09102a]/86 border border-[#e3b84c]/55 p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-[#f8de8b] transition-colors">
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[11px] tracking-widest text-[#d4bc7c]">
-                    <span className={isFa ? '' : 'font-display'}>{menuStr.chapter1Tag}</span>
-                    {ch2Unlocked && (
-                      <span className="text-[#8be0a4] font-semibold">{menuStr.chapter1Done}</span>
-                    )}
-                  </div>
-                  <h3
-                    className={`${
-                      isFa ? 'text-2xl font-bold' : 'font-display text-2xl font-bold tracking-wider'
-                    } text-[#f8de8b]`}
-                  >
-                    {menuStr.chapter1Title}
-                  </h3>
-                  <div className="text-sm sm:text-base text-[#e8d6a6]">{menuStr.chapter1Sub}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleEnterChapter1}
-                  className={`w-full py-2.5 text-center bg-gradient-to-b from-[#f7db86] to-[#c79129] hover:from-[#ffe79c] hover:to-[#d8a035] text-[#1a1104] font-bold text-sm ${
-                    isFa ? 'font-persian' : 'font-display tracking-[0.14em]'
-                  } border border-[#fff0bd]/50 cursor-pointer transition-all`}
-                >
-                  {menuStr.chapter1Cta}
-                </button>
-              </div>
+            {/* Horizontal Scrollable Chronological Chapter Carousel (Scalable for Future Chapters) */}
+            <div className="relative w-full max-w-4xl mt-2 flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => handleScrollChapters(-320)}
+                aria-label="Scroll chapters left"
+                className="hidden sm:flex w-10 h-10 shrink-0 items-center justify-center bg-[#080d22]/90 border border-[#e3b84c]/55 hover:border-[#f8de8b] hover:bg-[#14204a] text-[#f5da8b] transition-colors cursor-pointer"
+              >
+                <ChevronIcon dir="left" />
+              </button>
 
-              {/* Chapter II: Darius the Great — Fortress of Sikayauvatis (Unlocks after Chapter I) */}
               <div
-                className={`p-5 sm:p-6 flex flex-col justify-between gap-4 border transition-colors ${
-                  ch2Unlocked
-                    ? 'bg-[#120d26]/88 border-[#d9a84c]/60 hover:border-[#f8de8b]'
-                    : 'bg-[#0b0c19]/82 border-[#6e6456]/40 opacity-85'
+                ref={chapterRailRef}
+                onWheel={(e) => {
+                  if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && chapterRailRef.current) {
+                    chapterRailRef.current.scrollLeft += isFa ? -e.deltaY : e.deltaY;
+                  }
+                }}
+                dir={isFa ? 'rtl' : 'ltr'}
+                className={`flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 pt-0.5 px-1 w-full [scrollbar-width:thin] [scrollbar-color:rgba(227,184,76,0.45)_rgba(8,13,34,0.5)] ${
+                  isFa ? 'text-right' : 'text-left'
                 }`}
               >
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[11px] tracking-widest text-[#c6b084]">
-                    <span className={isFa ? '' : 'font-display'}>{menuStr.chapter2Tag}</span>
-                    {!ch2Unlocked && (
-                      <span className="inline-flex items-center gap-1 text-[#d4a373]">
-                        <LockIcon />
-                        <span>{menuStr.chapter2Locked}</span>
-                      </span>
-                    )}
+                {/* Chapter I: Cyrus the Great — Gates of Babylon (539 BC) */}
+                <div className="w-[272px] sm:w-[306px] shrink-0 snap-start bg-[#09102a]/88 border border-[#e3b84c]/60 p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-[#f8de8b] transition-colors">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-[11px] tracking-widest text-[#d4bc7c]">
+                      <span className={isFa ? '' : 'font-display'}>{menuStr.chapter1Tag}</span>
+                      {ch1Done && (
+                        <span className="text-[#8be0a4] font-semibold">{menuStr.chapter1Done}</span>
+                      )}
+                    </div>
+                    <h3
+                      className={`${
+                        isFa ? 'text-xl font-bold' : 'font-display text-xl font-bold tracking-wider'
+                      } text-[#f8de8b]`}
+                    >
+                      {menuStr.chapter1Title}
+                    </h3>
+                    <div className="text-sm text-[#e8d6a6]">{menuStr.chapter1Sub}</div>
                   </div>
-                  <h3
-                    className={`${
-                      isFa ? 'text-2xl font-bold' : 'font-display text-2xl font-bold tracking-wider'
-                    } ${ch2Unlocked ? 'text-[#f8de8b]' : 'text-[#b5a786]'}`}
+                  <button
+                    type="button"
+                    onClick={handleEnterChapter1}
+                    className={`w-full py-2.5 text-center bg-gradient-to-b from-[#f7db86] to-[#c79129] hover:from-[#ffe79c] hover:to-[#d8a035] text-[#1a1104] font-bold text-sm ${
+                      isFa ? 'font-persian' : 'font-display tracking-[0.12em]'
+                    } border border-[#fff0bd]/50 cursor-pointer transition-all`}
                   >
-                    {menuStr.chapter2Title}
-                  </h3>
-                  <div className={`text-sm sm:text-base ${ch2Unlocked ? 'text-[#e8d6a6]' : 'text-[#a3977b]'}`}>
-                    {menuStr.chapter2Sub}
-                  </div>
-                  {!ch2Unlocked && (
-                    <div className="text-xs text-[#c2a472] pt-1">{menuStr.chapter2LockedHint}</div>
-                  )}
+                    {menuStr.chapter1Cta}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  disabled={!ch2Unlocked}
-                  onClick={handleEnterChapter2}
-                  className={`w-full py-2.5 text-center font-bold text-sm ${
-                    isFa ? 'font-persian' : 'font-display tracking-[0.14em]'
-                  } transition-all ${
+
+                {/* Chapter II: Darius the Great — Fortress of Sikayauvatis (522 BC) */}
+                <div
+                  className={`w-[272px] sm:w-[306px] shrink-0 snap-start p-4 sm:p-5 flex flex-col justify-between gap-4 border transition-colors ${
                     ch2Unlocked
-                      ? 'bg-gradient-to-b from-[#f7db86] to-[#c79129] hover:from-[#ffe79c] hover:to-[#d8a035] text-[#1a1104] border border-[#fff0bd]/50 cursor-pointer'
-                      : 'bg-[#1a1b2b] border border-[#6e6456]/45 text-[#8c816c] cursor-not-allowed'
+                      ? 'bg-[#120d26]/90 border-[#d9a84c]/60 hover:border-[#f8de8b]'
+                      : 'bg-[#0b0c19]/84 border-[#6e6456]/40 opacity-85'
                   }`}
                 >
-                  {ch2Unlocked ? menuStr.chapter2Cta : menuStr.chapter2Locked}
-                </button>
-              </div>
-
-              {/* Chapter III: The Royal Road & Chaparkhaneh (Immediately Playable) */}
-              <div className="bg-[#18110c]/88 border border-[#d49642]/65 p-5 sm:p-6 flex flex-col justify-between gap-4 hover:border-[#f8de8b] transition-colors">
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[11px] tracking-widest text-[#dfb97a]">
-                    <span className={isFa ? '' : 'font-display'}>{menuStr.chapter3Tag}</span>
-                    {ch3Done && (
-                      <span className="text-[#8be0a4] font-semibold">{menuStr.chapter3Done}</span>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-[11px] tracking-widest text-[#c6b084]">
+                      <span className={isFa ? '' : 'font-display'}>{menuStr.chapter2Tag}</span>
+                      {!ch2Unlocked ? (
+                        <span className="inline-flex items-center gap-1 text-[#d4a373]">
+                          <LockIcon />
+                          <span>{menuStr.chapter2Locked}</span>
+                        </span>
+                      ) : ch2Done ? (
+                        <span className="text-[#8be0a4] font-semibold">{menuStr.chapter2Done}</span>
+                      ) : null}
+                    </div>
+                    <h3
+                      className={`${
+                        isFa ? 'text-xl font-bold' : 'font-display text-xl font-bold tracking-wider'
+                      } ${ch2Unlocked ? 'text-[#f8de8b]' : 'text-[#b5a786]'}`}
+                    >
+                      {menuStr.chapter2Title}
+                    </h3>
+                    <div className={`text-sm ${ch2Unlocked ? 'text-[#e8d6a6]' : 'text-[#a3977b]'}`}>
+                      {menuStr.chapter2Sub}
+                    </div>
+                    {!ch2Unlocked && (
+                      <div className="text-xs text-[#c2a472] pt-0.5">{menuStr.chapter2LockedHint}</div>
                     )}
                   </div>
-                  <h3
-                    className={`${
-                      isFa ? 'text-2xl font-bold' : 'font-display text-2xl font-bold tracking-wider'
-                    } text-[#f8de8b]`}
+                  <button
+                    type="button"
+                    disabled={!ch2Unlocked}
+                    onClick={handleEnterChapter2}
+                    className={`w-full py-2.5 text-center font-bold text-sm ${
+                      isFa ? 'font-persian' : 'font-display tracking-[0.12em]'
+                    } transition-all ${
+                      ch2Unlocked
+                        ? 'bg-gradient-to-b from-[#f7db86] to-[#c79129] hover:from-[#ffe79c] hover:to-[#d8a035] text-[#1a1104] border border-[#fff0bd]/50 cursor-pointer'
+                        : 'bg-[#1a1b2b] border border-[#6e6456]/45 text-[#8c816c] cursor-not-allowed'
+                    }`}
                   >
-                    {menuStr.chapter3Title}
-                  </h3>
-                  <div className="text-sm sm:text-base text-[#e8d6a6]">{menuStr.chapter3Sub}</div>
+                    {ch2Unlocked ? menuStr.chapter2Cta : menuStr.chapter2Locked}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleEnterChapter3}
-                  className={`w-full py-2.5 text-center bg-gradient-to-b from-[#f7db86] to-[#c79129] hover:from-[#ffe79c] hover:to-[#d8a035] text-[#1a1104] font-bold text-sm ${
-                    isFa ? 'font-persian' : 'font-display tracking-[0.14em]'
-                  } border border-[#fff0bd]/50 cursor-pointer transition-all`}
+
+                {/* Chapter III: The Indus Valley / Battle of Hindush (518 BC) */}
+                <div
+                  className={`w-[272px] sm:w-[306px] shrink-0 snap-start p-4 sm:p-5 flex flex-col justify-between gap-4 border transition-colors ${
+                    ch3Unlocked
+                      ? 'bg-[#0e1b18]/90 border-[#3aa687]/65 hover:border-[#f8de8b]'
+                      : 'bg-[#0b0e14]/84 border-[#6e6456]/40 opacity-85'
+                  }`}
                 >
-                  {menuStr.chapter3Cta}
-                </button>
+                  <div className="flex flex-col gap-1.5">
+                    <div
+                      className={`flex items-center justify-between text-[11px] tracking-widest ${
+                        ch3Unlocked ? 'text-[#9ee0c9]' : 'text-[#9c9484]'
+                      }`}
+                    >
+                      <span className={isFa ? '' : 'font-display'}>{menuStr.chapter3Tag}</span>
+                      {!ch3Unlocked ? (
+                        <span className="inline-flex items-center gap-1 text-[#d4a373]">
+                          <LockIcon />
+                          <span>{menuStr.chapter2Locked}</span>
+                        </span>
+                      ) : ch3Done ? (
+                        <span className="text-[#8be0a4] font-semibold">{menuStr.chapter3Done}</span>
+                      ) : null}
+                    </div>
+                    <h3
+                      className={`${
+                        isFa ? 'text-xl font-bold' : 'font-display text-xl font-bold tracking-wider'
+                      } ${ch3Unlocked ? 'text-[#f8de8b]' : 'text-[#b5a786]'}`}
+                    >
+                      {menuStr.chapter3Title}
+                    </h3>
+                    <div className={`text-sm ${ch3Unlocked ? 'text-[#e8d6a6]' : 'text-[#a3977b]'}`}>
+                      {menuStr.chapter3Sub}
+                    </div>
+                    {!ch3Unlocked && (
+                      <div className="text-xs text-[#c2a472] pt-0.5">{menuStr.chapter3LockedHint}</div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!ch3Unlocked}
+                    onClick={handleEnterChapter3}
+                    className={`w-full py-2.5 text-center font-bold text-sm ${
+                      isFa ? 'font-persian' : 'font-display tracking-[0.12em]'
+                    } transition-all ${
+                      ch3Unlocked
+                        ? 'bg-gradient-to-b from-[#f7db86] to-[#c79129] hover:from-[#ffe79c] hover:to-[#d8a035] text-[#1a1104] border border-[#fff0bd]/50 cursor-pointer'
+                        : 'bg-[#1a1b2b] border border-[#6e6456]/45 text-[#8c816c] cursor-not-allowed'
+                    }`}
+                  >
+                    {ch3Unlocked ? menuStr.chapter3Cta : menuStr.chapter2Locked}
+                  </button>
+                </div>
+
+                {/* Chapter IV: The Royal Road & Chaparkhaneh (515 BC) */}
+                <div
+                  className={`w-[272px] sm:w-[306px] shrink-0 snap-start p-4 sm:p-5 flex flex-col justify-between gap-4 border transition-colors ${
+                    ch4Unlocked
+                      ? 'bg-[#18110c]/90 border-[#d49642]/65 hover:border-[#f8de8b]'
+                      : 'bg-[#100d10]/84 border-[#6e6456]/40 opacity-85'
+                  }`}
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <div
+                      className={`flex items-center justify-between text-[11px] tracking-widest ${
+                        ch4Unlocked ? 'text-[#dfb97a]' : 'text-[#9c9484]'
+                      }`}
+                    >
+                      <span className={isFa ? '' : 'font-display'}>{menuStr.chapter4Tag}</span>
+                      {!ch4Unlocked ? (
+                        <span className="inline-flex items-center gap-1 text-[#d4a373]">
+                          <LockIcon />
+                          <span>{menuStr.chapter2Locked}</span>
+                        </span>
+                      ) : ch4Done ? (
+                        <span className="text-[#8be0a4] font-semibold">{menuStr.chapter4Done}</span>
+                      ) : null}
+                    </div>
+                    <h3
+                      className={`${
+                        isFa ? 'text-xl font-bold' : 'font-display text-xl font-bold tracking-wider'
+                      } ${ch4Unlocked ? 'text-[#f8de8b]' : 'text-[#b5a786]'}`}
+                    >
+                      {menuStr.chapter4Title}
+                    </h3>
+                    <div className={`text-sm ${ch4Unlocked ? 'text-[#e8d6a6]' : 'text-[#a3977b]'}`}>
+                      {menuStr.chapter4Sub}
+                    </div>
+                    {!ch4Unlocked && (
+                      <div className="text-xs text-[#c2a472] pt-0.5">{menuStr.chapter4LockedHint}</div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!ch4Unlocked}
+                    onClick={handleEnterChapter4}
+                    className={`w-full py-2.5 text-center font-bold text-sm ${
+                      isFa ? 'font-persian' : 'font-display tracking-[0.12em]'
+                    } transition-all ${
+                      ch4Unlocked
+                        ? 'bg-gradient-to-b from-[#f7db86] to-[#c79129] hover:from-[#ffe79c] hover:to-[#d8a035] text-[#1a1104] border border-[#fff0bd]/50 cursor-pointer'
+                        : 'bg-[#1a1b2b] border border-[#6e6456]/45 text-[#8c816c] cursor-not-allowed'
+                    }`}
+                  >
+                    {ch4Unlocked ? menuStr.chapter4Cta : menuStr.chapter2Locked}
+                  </button>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => handleScrollChapters(320)}
+                aria-label="Scroll chapters right"
+                className="hidden sm:flex w-10 h-10 shrink-0 items-center justify-center bg-[#080d22]/90 border border-[#e3b84c]/55 hover:border-[#f8de8b] hover:bg-[#14204a] text-[#f5da8b] transition-colors cursor-pointer"
+              >
+                <ChevronIcon dir="right" />
+              </button>
             </div>
+            <div className="text-[11px] text-[#c7b380]/85 tracking-wide">{menuStr.scrollChaptersHint}</div>
             {/* Dedicated Game Guide Button (cleanly replaces raw bottom controls hint) */}
             <div className="mt-2 flex justify-center">
               <button
@@ -1432,7 +1926,13 @@ export function App() {
                   isFa ? 'font-persian' : 'tracking-wider'
                 } hover:text-[#f8de8b] cursor-pointer`}
               >
-                {isCh3 ? ch3Str.restartFullBtn : isCh2 ? ch2Str.restartFullBtn : str.restartFullBtn}
+                {isCh4
+                  ? ch4Str.restartFullBtn
+                  : isCh3
+                    ? ch3Str.restartFullBtn
+                    : isCh2
+                      ? ch2Str.restartFullBtn
+                      : str.restartFullBtn}
               </button>
               <button
                 type="button"
@@ -1478,10 +1978,10 @@ export function App() {
                 isFa ? 'text-3xl font-bold' : 'font-display text-4xl tracking-[0.16em]'
               } text-[#f3c57c]`}
             >
-              {isCh3 ? ch3Str.deadTitle : isCh2 ? ch2Str.deadTitle : str.deadTitle}
+              {isCh4 ? ch4Str.deadTitle : isCh3 ? ch3Str.deadTitle : isCh2 ? ch2Str.deadTitle : str.deadTitle}
             </h1>
             <p className="text-lg text-[#e2d2b4]">
-              {isCh3 ? ch3Str.deadSub : isCh2 ? ch2Str.deadSub : str.deadSub}
+              {isCh4 ? ch4Str.deadSub : isCh3 ? ch3Str.deadSub : isCh2 ? ch2Str.deadSub : str.deadSub}
             </p>
             <div className="flex flex-col gap-2.5 w-full mt-2">
               <button
@@ -1493,7 +1993,7 @@ export function App() {
               >
                 {str.retryBtn}
               </button>
-              {(isCh2 || isCh3) && (
+              {(isCh2 || isCh3 || isCh4) && (
                 <button
                   type="button"
                   onClick={handleStartFull}
@@ -1501,7 +2001,7 @@ export function App() {
                     isFa ? 'font-persian' : 'tracking-wider'
                   } hover:bg-[#261c38] cursor-pointer`}
                 >
-                  {isCh3 ? ch3Str.restartFullBtn : ch2Str.restartFullBtn}
+                  {isCh4 ? ch4Str.restartFullBtn : isCh3 ? ch3Str.restartFullBtn : ch2Str.restartFullBtn}
                 </button>
               )}
               <button
@@ -1701,6 +2201,95 @@ export function App() {
       )}
 
       {hud.mode === 'fin' && isCh3 && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#090d0b]/88 p-5 overflow-y-auto">
+          <div className="w-full max-w-2xl bg-[#111510]/96 border border-[#e3b84c]/65 p-6 sm:p-9 flex flex-col items-center text-center gap-4 my-auto">
+            <ApadanaGoldTabletSvg className="w-60 h-28 drop-shadow-[0_0_22px_rgba(240,192,72,0.35)]" />
+            <h1
+              className={`${
+                isFa ? 'text-3xl sm:text-4xl font-bold' : 'font-display text-2xl sm:text-4xl tracking-[0.12em]'
+              } text-[#f8de8b]`}
+            >
+              {ch3Str.victoryTitle}
+            </h1>
+            <div
+              className={`${
+                isFa ? 'font-persian text-sm font-medium' : 'font-display text-xs tracking-[0.2em]'
+              } text-[#d4bc7c]`}
+            >
+              {ch3Str.victorySub}
+            </div>
+
+            {cuneiformUrl && (
+              <div
+                className="w-[min(360px,80vw)] h-5 opacity-80"
+                style={{ backgroundImage: `url(${cuneiformUrl})`, backgroundRepeat: 'repeat-x' }}
+              />
+            )}
+
+            <blockquote
+              className={`${
+                isFa ? 'text-base leading-loose' : 'font-narrative italic text-xl leading-relaxed'
+              } text-[#fff3d2] max-w-xl`}
+            >
+              {ch3Str.apadanaQuote}
+            </blockquote>
+
+            <p className="text-sm sm:text-base text-[#dfd2b0] leading-relaxed max-w-xl">{ch3Str.victoryBody1}</p>
+            <p className="text-sm sm:text-base text-[#dfd2b0] leading-relaxed max-w-xl">{ch3Str.victoryBody2}</p>
+
+            {/* Clean unboxed Indus battle summary stats */}
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-2 border-t border-[#d9b252]/25 text-xs text-[#d6c28c] tabular-nums">
+              <span>
+                {ch3Str.hud.immortals}: {hud.alliesAlive}/{hud.alliesTotal}
+              </span>
+              <span>·</span>
+              <span>
+                {ch3Str.hud.elephants}: {hud.elephantsRouted ?? 0}/{hud.elephantsTotal ?? 6}
+              </span>
+              <span>·</span>
+              <span>
+                {isFa ? 'برجک‌های سرنگون‌شده' : 'Towers Burned'}: {hud.towersBurned ?? 0}
+              </span>
+              <span>·</span>
+              <span>
+                {isFa ? 'دشمنان شکست‌خورده' : 'Enemies Defeated'}: {hud.kills}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+              <button
+                type="button"
+                onClick={handleEnterChapter4}
+                className={`px-8 py-3 bg-gradient-to-b from-[#f7db86] to-[#c79129] text-[#1a1104] font-bold text-sm ${
+                  isFa ? 'font-persian' : 'font-display tracking-widest'
+                } cursor-pointer`}
+              >
+                {menuStr.chapter4Cta}
+              </button>
+              <button
+                type="button"
+                onClick={handleReplayChapter3}
+                className={`px-6 py-3 bg-[#14204a] border border-[#d9b252]/50 text-[#f2d98d] text-sm ${
+                  isFa ? 'font-persian' : 'tracking-wider'
+                } hover:bg-[#1c2d64] cursor-pointer`}
+              >
+                {ch3Str.playAgainBtn}
+              </button>
+              <button
+                type="button"
+                onClick={handleReturnToTitle}
+                className={`px-6 py-3 bg-transparent border border-[#d9b252]/40 text-[#e2d2b4] text-sm ${
+                  isFa ? 'font-persian' : 'tracking-wider'
+                } hover:text-[#f8de8b] cursor-pointer`}
+              >
+                {str.mainMenuBtn}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {hud.mode === 'fin' && isCh4 && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#0a0806]/88 p-5 overflow-y-auto">
           <div className="w-full max-w-2xl bg-[#140e09]/96 border border-[#e3b84c]/65 p-6 sm:p-9 flex flex-col items-center text-center gap-4 my-auto">
             {/* Real historical Gold Daric coin & Darius Cylinder Seal photographs */}
@@ -1735,14 +2324,14 @@ export function App() {
                 isFa ? 'text-3xl sm:text-4xl font-bold' : 'font-display text-3xl sm:text-5xl tracking-[0.14em]'
               } text-[#f8de8b]`}
             >
-              {ch3Str.victoryTitle}
+              {ch4Str.victoryTitle}
             </h1>
             <div
               className={`${
                 isFa ? 'font-persian text-sm font-medium' : 'font-display text-xs tracking-[0.22em]'
               } text-[#d4bc7c]`}
             >
-              {ch3Str.victorySub}
+              {ch4Str.victorySub}
             </div>
 
             {cuneiformUrl && (
@@ -1757,20 +2346,20 @@ export function App() {
                 isFa ? 'text-base leading-loose' : 'font-narrative italic text-xl leading-relaxed'
               } text-[#fff3d2] max-w-xl`}
             >
-              {ch3Str.herodotusQuote}
+              {ch4Str.herodotusQuote}
             </blockquote>
 
-            <p className="text-sm sm:text-base text-[#dfd2b0] leading-relaxed max-w-xl">{ch3Str.victoryBody1}</p>
-            <p className="text-sm sm:text-base text-[#dfd2b0] leading-relaxed max-w-xl">{ch3Str.victoryBody2}</p>
+            <p className="text-sm sm:text-base text-[#dfd2b0] leading-relaxed max-w-xl">{ch4Str.victoryBody1}</p>
+            <p className="text-sm sm:text-base text-[#dfd2b0] leading-relaxed max-w-xl">{ch4Str.victoryBody2}</p>
 
             {/* Clean unboxed relay summary stats */}
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2 border-t border-[#d9b252]/25 text-xs text-[#d6c28c] tabular-nums">
               <span>
-                {ch3Str.hud.relays}: {hud.relayIndex ?? 0}/{hud.relaysTotal ?? 3}
+                {ch4Str.hud.relays}: {hud.relayIndex ?? 0}/{hud.relaysTotal ?? 3}
               </span>
               <span>·</span>
               <span>
-                {ch3Str.hud.darics}: {hud.daricCount ?? 0}
+                {ch4Str.hud.darics}: {hud.daricCount ?? 0}
               </span>
               <span>·</span>
               <span>
@@ -1786,12 +2375,12 @@ export function App() {
             <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
               <button
                 type="button"
-                onClick={handleReplayChapter3}
+                onClick={handleReplayChapter4}
                 className={`px-8 py-3 bg-gradient-to-b from-[#f7db86] to-[#c79129] text-[#1a1104] font-bold text-sm ${
                   isFa ? 'font-persian' : 'font-display tracking-widest'
                 } cursor-pointer`}
               >
-                {ch3Str.playAgainBtn}
+                {ch4Str.playAgainBtn}
               </button>
               <button
                 type="button"

@@ -13,6 +13,7 @@ export interface EmpireMenuStrings {
   chapter2Title: string;
   chapter2Sub: string;
   chapter2Cta: string;
+  chapter2Done: string;
   chapter2Locked: string;
   chapter2LockedHint: string;
   chapter3Tag: string;
@@ -20,6 +21,14 @@ export interface EmpireMenuStrings {
   chapter3Sub: string;
   chapter3Cta: string;
   chapter3Done: string;
+  chapter3LockedHint: string;
+  chapter4Tag: string;
+  chapter4Title: string;
+  chapter4Sub: string;
+  chapter4Cta: string;
+  chapter4Done: string;
+  chapter4LockedHint: string;
+  scrollChaptersHint: string;
   skipIntro: string;
   gameGuideBtn: string;
 }
@@ -102,13 +111,22 @@ export const EMPIRE_MENU: Record<Language, EmpireMenuStrings> = {
     chapter2Title: 'Darius the Great',
     chapter2Sub: 'Fortress of Sikayauvatiš',
     chapter2Cta: 'Enter Chapter II',
+    chapter2Done: 'Restored',
     chapter2Locked: 'Locked',
-    chapter2LockedHint: 'Conquer Babylon in Chapter I to unlock',
-    chapter3Tag: 'Chapter III · 515 BC',
-    chapter3Title: 'The Royal Road',
-    chapter3Sub: 'Chaparkhaneh Relay · Susa to Sardis',
+    chapter2LockedHint: 'Complete Chapter I to unlock',
+    chapter3Tag: 'Chapter III · 518 BC',
+    chapter3Title: 'The Indus Valley',
+    chapter3Sub: 'Gandhara Gorge, Indus Ford & War Elephants',
     chapter3Cta: 'Enter Chapter III',
-    chapter3Done: 'Delivered',
+    chapter3Done: 'Conquered',
+    chapter3LockedHint: 'Complete Chapter II to unlock',
+    chapter4Tag: 'Chapter IV · 515 BC',
+    chapter4Title: 'The Royal Road',
+    chapter4Sub: 'Chaparkhaneh Relay · Susa to Sardis',
+    chapter4Cta: 'Enter Chapter IV',
+    chapter4Done: 'Delivered',
+    chapter4LockedHint: 'Complete Chapter III to unlock',
+    scrollChaptersHint: 'Scroll horizontally to browse imperial chapters',
     skipIntro: 'Skip Prologue',
     gameGuideBtn: 'Game Guide & Controls',
   },
@@ -125,13 +143,22 @@ export const EMPIRE_MENU: Record<Language, EmpireMenuStrings> = {
     chapter2Title: 'داریوش بزرگ',
     chapter2Sub: 'نفوذ به دژ سیکَیَووَتیش',
     chapter2Cta: 'ورود به فصل دوم',
+    chapter2Done: 'فتح شده',
     chapter2Locked: 'قفل',
-    chapter2LockedHint: 'پس از فتح بابل در فصل اول باز می‌شود',
-    chapter3Tag: 'فصل سوم · ۵۱۵ پ.م',
-    chapter3Title: 'راه شاهی و چاپارخانه',
-    chapter3Sub: 'پیک سلطنتی · از شوش تا سارد',
+    chapter2LockedHint: 'پس از اتمام فصل اول باز می‌شود',
+    chapter3Tag: 'فصل سوم · ۵۱۸ پ.م',
+    chapter3Title: 'نبرد درۀ سند',
+    chapter3Sub: 'تنگۀ گنداره، گذرگاه سند و فیل‌های جنگی',
     chapter3Cta: 'ورود به فصل سوم',
-    chapter3Done: 'تحویل شد',
+    chapter3Done: 'فتح شده',
+    chapter3LockedHint: 'پس از اتمام فصل دوم باز می‌شود',
+    chapter4Tag: 'فصل چهارم · ۵۱۵ پ.م',
+    chapter4Title: 'راه شاهی و چاپارخانه',
+    chapter4Sub: 'پیک سلطنتی · از شوش تا سارد',
+    chapter4Cta: 'ورود به فصل چهارم',
+    chapter4Done: 'تحویل شد',
+    chapter4LockedHint: 'پس از اتمام فصل سوم باز می‌شود',
+    scrollChaptersHint: 'برای مشاهدهٔ فصول بعدی به صورت افقی اسکرول کنید',
     skipIntro: 'رد کردن مقدمه',
     gameGuideBtn: 'راهنمای بازی و کنترل‌ها',
   },

@@ -1,6 +1,6 @@
 export type Language = 'en' | 'fa';
 
-export type ChapterId = 1 | 2 | 3;
+export type ChapterId = 1 | 2 | 3 | 4;
 
 export type GameMode = 'title' | 'intro' | 'play' | 'paused' | 'dead' | 'kill' | 'end' | 'fin';
 
@@ -9,6 +9,8 @@ export type HitMarkerType = 'none' | 'hit' | 'crit' | 'stealth' | 'blocked' | 'g
 export type RoyalWeather = 'clear' | 'sandstorm' | 'rainstorm' | 'fog';
 
 export type RoyalBranch = 'main' | 'weather' | 'ambush';
+
+export type IndusFormation = 'shield' | 'split' | 'charge';
 
 export interface HudState {
   chapter?: ChapterId;
@@ -32,7 +34,23 @@ export interface HudState {
   torchesTotal?: number;
   inShadow?: boolean;
   lockedTarget?: boolean;
-  // Chapter III — Royal Road & Chaparkhaneh HUD fields
+  // Chapter III — Indus Valley (Hindush · 518 BC) HUD fields
+  formation?: IndusFormation;
+  fireArrows?: number;
+  maxFireArrows?: number;
+  canIgniteBrazier?: boolean;
+  elephantPanic?: number; // 0..100
+  elephantStampeding?: boolean;
+  elephantHp?: number;
+  elephantMaxHp?: number;
+  elephantLabel?: string;
+  elephantsRouted?: number;
+  elephantsTotal?: number;
+  towersBurned?: number;
+  indusMapVisible?: boolean;
+  indusMapTime?: number;
+  apadanaShowcase?: boolean;
+  // Chapter IV — Royal Road & Chaparkhaneh (515 BC) HUD fields
   horseStamina?: number;
   horseMaxStamina?: number;
   speedKmh?: number;

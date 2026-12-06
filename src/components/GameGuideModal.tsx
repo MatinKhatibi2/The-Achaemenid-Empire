@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Language } from '../game/types';
 
-type GuideTab = 'all' | 'shared' | 'ch1' | 'ch2' | 'ch3';
+type GuideTab = 'all' | 'shared' | 'ch1' | 'ch2' | 'ch3' | 'ch4';
 
 interface GuideItem {
   keys: string;
@@ -20,6 +20,7 @@ interface GuideCopy {
     ch1: { title: string; tag: string; items: GuideItem[] };
     ch2: { title: string; tag: string; items: GuideItem[] };
     ch3: { title: string; tag: string; items: GuideItem[] };
+    ch4: { title: string; tag: string; items: GuideItem[] };
   };
 }
 
@@ -31,20 +32,21 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
     backToMenu: 'Return to Menu',
     tabs: {
       all: 'All Sections',
-      shared: 'Chapters I & II',
-      ch1: 'Chapter I · Cyrus',
-      ch2: 'Chapter II · Darius',
-      ch3: 'Chapter III · Royal Road',
+      shared: 'Core Controls',
+      ch1: 'Ch. I · Babylon',
+      ch2: 'Ch. II · Sikayauvatiš',
+      ch3: 'Ch. III · Indus Valley',
+      ch4: 'Ch. IV · Royal Road',
     },
     sections: {
       shared: {
-        title: 'Core Controls',
-        tag: 'Available in Chapter I & Chapter II',
+        title: 'Core On-Foot Controls',
+        tag: 'Available in Chapters I, II & III',
         items: [
           {
             keys: 'W A S D / Arrows',
             title: 'Movement',
-            desc: 'Advance, retreat, and strafe across streets, fortresses, and battlegrounds.',
+            desc: 'Advance, retreat, and strafe across cities, fortresses, and open battlefields.',
           },
           {
             keys: 'Shift',
@@ -52,19 +54,14 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
             desc: 'Move rapidly at the cost of stamina. Useful for closing distance or evading heavy strikes.',
           },
           {
-            keys: 'C / Left Ctrl',
-            title: 'Stealth Crouch',
-            desc: 'Lower your silhouette to shrink enemy detection range and slip past patrols silently.',
-          },
-          {
             keys: 'LMB / Space',
             title: 'Akinakes Sword Strike',
-            desc: 'Three-hit melee combo. Striking an unalerted guard from stealth performs an instant silent takedown.',
+            desc: 'Three-hit melee combo. In Chapters I & II, striking an unalerted guard from stealth performs an instant silent takedown.',
           },
           {
-            keys: 'F',
-            title: 'Throw Spear',
-            desc: 'Hurl a high-damage Persian spear along your aim trajectory for lethal ranged strikes.',
+            keys: 'Hold RMB',
+            title: 'Achaemenid Shield Block (Ch. II & III)',
+            desc: 'Raise your crescent-notched shield to deflect arrows, spears, and melee blows.',
           },
           {
             keys: 'M  ·  Esc',
@@ -74,8 +71,8 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
         ],
       },
       ch1: {
-        title: 'Chapter I Exclusives · Cyrus the Great',
-        tag: 'Gates of Babylon Only',
+        title: 'Chapter I · Cyrus the Great (539 BC)',
+        tag: 'Gates of Babylon',
         items: [
           {
             keys: 'Euphrates Approach',
@@ -83,81 +80,97 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
             desc: 'Cyrus rides his Persian warhorse automatically along the Euphrates approach outside Babylon, then dismounts at the Water-Gate to advance on foot.',
           },
           {
-            keys: 'Walk Over / E',
-            title: 'Spear Recovery',
-            desc: 'Walk over thrown spears on the ground—or press E near stuck spears—to recover them back into your quiver. Checkpoints also refill your spears completely.',
+            keys: 'F  ·  Walk Over / E',
+            title: 'Throw & Recover Persian Spears',
+            desc: 'Hurl high-damage spears with F. Walk over thrown spears on the ground—or press E near stuck spears—to recover them back into your quiver.',
           },
           {
-            keys: 'Immortals & Belshazzar',
-            title: 'Battlefield Tactics',
-            desc: 'Fight alongside the Persian Immortals and shatter King Belshazzar’s golden guard with well-timed strikes or spears.',
+            keys: 'C / Left Ctrl',
+            title: 'Stealth Crouch',
+            desc: 'Lower your silhouette to shrink enemy detection range and slip past patrols silently.',
           },
         ],
       },
       ch2: {
-        title: 'Chapter II Exclusives · Darius the Great',
-        tag: 'Fortress of Sikayauvatiš Only',
+        title: 'Chapter II · Darius the Great (522 BC)',
+        tag: 'Fortress of Sikayauvatiš',
         items: [
           {
             keys: 'Tab / R / Middle Click',
             title: 'Wolf-Circling (Target Lock-On & Orbital Strafe)',
-            desc: 'Lock your focus onto the enemy ahead (guard or Gaumata)—or onto any aimed point if no foe is in front. Use A and D to orbit in a true circle around the locked point, W and S to adjust radius, and Shift to circle faster. Press again to release.',
-          },
-          {
-            keys: 'Hold RMB',
-            title: 'Achaemenid Shield Block',
-            desc: 'Raise your crescent-notched shield to deflect incoming arrows, thrown spears, melee blows, and Gaumata’s fireballs.',
+            desc: 'Lock your focus onto the enemy ahead (guard or Gaumata). Use A and D to orbit cleanly around the locked target and Shift to circle faster.',
           },
           {
             keys: 'Q',
             title: 'Persian Recurve Bow',
-            desc: 'Loose precision arrows to eliminate archers perched on gatehouse battlements and upper balconies, or douse distant torches. Defeating enemy archers restores 1 arrow.',
+            desc: 'Loose precision arrows to eliminate wall archers or extinguish distant torches.',
           },
           {
             keys: 'E',
             title: 'Extinguish Fortress Torches',
-            desc: 'Snuff out nearby braziers to melt into shadow and sharply reduce enemy sightlines. Extinguished torches stay out after checkpoint retries.',
-          },
-          {
-            keys: 'Boss Duel',
-            title: 'Gaumata’s Smoke Veil & Flame Nova',
-            desc: 'When Gaumata vanishes in smoke, lock-on releases automatically—watch your flank, block his volley, and step back from his expanding flame ring.',
+            desc: 'Snuff out nearby braziers to melt into shadow and sharply reduce enemy sightlines.',
           },
         ],
       },
       ch3: {
-        title: 'Chapter III Exclusives · The Royal Road & Chaparkhaneh',
-        tag: 'Susa to Sardis Mounted Relay Only',
+        title: 'Chapter III · The Indus Valley / Hindush (518 BC)',
+        tag: 'War Elephants, Tactical Immortals & Fire Arrows',
+        items: [
+          {
+            keys: '1  ·  2  ·  3',
+            title: 'Tactical Persian Immortals Formations',
+            desc: 'Command your 8 vanguard Immortals in real time: [1] Shield Wall blocks incoming Indian bamboo arrows; [2] Split Gap parts ranks left & right so charging war elephants pass harmlessly down the center; [3] Charge sends Immortals surging forward.',
+          },
+          {
+            keys: 'E  ·  Q',
+            title: 'Fire Braziers & Flaming Arrows',
+            desc: 'Press E beside any burning brazier to ignite 5 Fire Arrows. Pressing Q fires flaming arrows automatically while lit—shoot Oil Jars to detonate explosive fireballs or burn down Bamboo Archer Towers!',
+          },
+          {
+            keys: 'Elephant Panic Meter',
+            title: 'Trigger War Elephant Stampedes',
+            desc: 'Armored Indian War Elephants resist frontal sword strikes. Fill their Panic Meter with Fire Arrows, exploding Oil Jars, and the Karna Horn [F]—at 100% Panic they stampede backward, trampling enemy infantry!',
+          },
+          {
+            keys: 'F',
+            title: 'Karna War Horn',
+            desc: 'Blast the bronze Karna horn to startle nearby war elephants (+Panic) and rally your vanguard Immortals.',
+          },
+          {
+            keys: 'Tab / R / MMB',
+            title: 'Wolf-Circling & Two-Phase Raja Boss',
+            desc: 'Route the gilded Royal War Elephant in Phase I to unhorse the Raja of Hindush, then lock on and duel him with shield [RMB] and steel on the sandstone temple floor.',
+          },
+        ],
+      },
+      ch4: {
+        title: 'Chapter IV · The Royal Road & Chaparkhaneh (515 BC)',
+        tag: 'Susa to Sardis Mounted Relay',
         items: [
           {
             keys: 'W A S D  ·  Shift',
-            title: 'High-Speed Gallop & Horse Stamina',
-            desc: 'Ride continuously down the Royal Road under the Achaemenid Derafsh Shahbaz banner. Hold Shift to gallop at full speed, but watch your horse’s stamina so it does not become winded.',
+            title: '360° Mounted Gallop & Horse Stamina',
+            desc: 'Steer freely relative to your gaze along the Royal Road. Hold Shift to gallop at full speed while managing your steed’s stamina.',
           },
           {
             keys: 'Space',
             title: 'Mounted Leap',
-            desc: 'Vault cleanly over fallen cedar logs, sandstone rockslides, and bandit timber barricades without losing speed.',
+            desc: 'Vault cleanly over fallen cedar trunks and mountain rockslides without losing momentum.',
           },
           {
             keys: 'LMB  ·  Q / RMB',
-            title: 'Mounted Cavalry Saber & Horse-Archer Bow',
-            desc: 'Turn your head freely to aim while your horse keeps galloping forward. Cleave flanking bandit riders with LMB or loose fast Persian arrows with Q or RMB.',
+            title: 'Cavalry Saber & Horse-Archer Bow',
+            desc: 'Cleave flanking rebel riders with LMB or loose fast Persian arrows with Q or RMB (10 arrows per relay).',
           },
           {
             keys: 'E',
             title: 'Flying Chaparkhaneh Horse Swap',
-            desc: 'Ride through each mudbrick Chaparkhaneh courtyard and press E beside the fresh saddled horses to leap onto a new Nisaean steed—restoring full horse stamina, health, and arrows. Swapping at speed awards a Gold Daric.',
+            desc: 'Enter each mudbrick Chaparkhaneh courtyard and press E beside fresh horses to leap onto a new Nisaean steed—restoring stamina, +40 HP, and full quiver.',
           },
           {
             keys: 'F',
             title: 'Karna Signal Horn',
-            desc: 'Blow the bronze Persian Karna horn for a temporary surge of top speed and brief stamina boost across storms or ambushes.',
-          },
-          {
-            keys: 'Route Forks',
-            title: 'Storm Shortcut vs. Caravan Ambush Road',
-            desc: 'At each fork, steer Left for the shorter Storm Pass (heavier crosswinds & obstacles, lighter bandit patrols) or Right for the Caravan Road (smoother footing & lighter weather, heavier mounted bandit ambushes).',
+            desc: 'Blow the Karna horn for a burst of speed and stamina through storms, forks, or the final Rebel Captain blockade at Sardis Gate.',
           },
         ],
       },
@@ -165,138 +178,150 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
   },
   fa: {
     heading: 'راهنمای بازی و کنترل‌ها',
-    subheading: 'آشنایی با کنترل‌های پایه و قابلیت‌های اختصاصی هر فصل به‌تفکیک',
+    subheading: 'آشنایی با کنترل‌های پایه و قابلیت‌های اختصاصی هر چهار فصل به‌ترتیب تاریخی',
     close: 'بستن',
     backToMenu: 'بازگشت به منوی اصلی',
     tabs: {
       all: 'همۀ بخش‌ها',
-      shared: 'مشترک فصل ۱ و ۲',
-      ch1: 'فصل اول · کوروش',
-      ch2: 'فصل دوم · داریوش',
-      ch3: 'فصل سوم · راه شاهی',
+      shared: 'کنترل‌های پایه',
+      ch1: 'فصل ۱ · بابل',
+      ch2: 'فصل ۲ · سیکَیَووَتیش',
+      ch3: 'فصل ۳ · درۀ سند',
+      ch4: 'فصل ۴ · راه شاهی',
     },
     sections: {
       shared: {
-        title: 'کنترل‌های پایه و مشترک',
-        tag: 'فعال در فصل اول و فصل دوم',
+        title: 'کنترل‌های پایه نبرد پیاده',
+        tag: 'فعال در فصل‌های اول، دوم و سوم',
         items: [
           {
             keys: 'W A S D / جهت‌ها',
             title: 'حرکت در میدان نبرد',
-            desc: 'پیشروی، عقب‌نشینی و جابه‌جایی جانبی در کوچه‌ها، تالارها و میدان نبرد.',
+            desc: 'پیشروی، عقب‌نشینی و جابه‌جایی جانبی در کوچه‌ها، تالارها و دشت نبرد.',
           },
           {
             keys: 'Shift',
             title: 'دویدن سریع',
-            desc: 'افزایش سرعت حرکت با مصرف استقامت؛ مناسب برای نزدیک شدن سریع یا جاخالی دادن.',
-          },
-          {
-            keys: 'C / Ctrl چپ',
-            title: 'مخفی‌کاری (حالت خمیده)',
-            desc: 'کاهش دامنۀ دید نگهبانان و حرکت بی‌صدا برای غافلگیر کردن دشمنان.',
+            desc: 'افزایش سرعت حرکت با مصرف استقامت؛ مناسب برای نزدیک شدن یا جاخالی دادن.',
           },
           {
             keys: 'کلیک چپ / Space',
             title: 'ضربۀ شمشیر آکیناکس',
-            desc: 'ضربات متوالی سه‌گانه؛ حمله از حالت مخفی‌کاری به نگهبانان غافلگیر باعث ضربۀ خاموش و آنی می‌شود.',
+            desc: 'ضربات متوالی سه‌گانه؛ در فصل ۱ و ۲ حملۀ غافلگیرانه از مخفی‌کاری باعث ضربۀ خاموش می‌شود.',
           },
           {
-            keys: 'F',
-            title: 'پرتاب نیزه',
-            desc: 'پرتاب نیزۀ پارسی در راستای نشانه برای وارد کردن آسیب سنگین از راه دور.',
+            keys: 'نگه‌داشتن کلیک راست',
+            title: 'سپر هخامنشی (فصل ۲ و ۳)',
+            desc: 'بالا آوردن سپر برای دفع تیر کمانداران، نیزه‌ها و ضربات شمشیر.',
           },
           {
             keys: 'M  ·  Esc',
             title: 'قطع صدا و مکث بازی',
-            desc: 'با M صدای بازی قطع یا وصل می‌شود و با Esc بازی متوقف شده و منوی مکث باز می‌گردد.',
+            desc: 'با M صدای بازی قطع یا وصل می‌شود و با Esc بازی متوقف می‌گردد.',
           },
         ],
       },
       ch1: {
-        title: 'ویژگی‌های اختصاصی فصل اول · کوروش بزرگ',
-        tag: 'تنها در فصل اول (دروازه‌های بابل)',
+        title: 'فصل اول · کوروش بزرگ (۵۳۹ پ.م)',
+        tag: 'دروازه‌های بابل',
         items: [
           {
             keys: 'مسیر فرات',
             title: 'پیشروی سواره با اسب جنگی',
-            desc: 'کوروش در مسیر ورودی کنار فرات به‌طور خودکار سوار بر اسب جنگی می‌تازد و پس از رسیدن به دروازۀ آبی، پیاده وارد خیابان تشریفات بابل می‌شود.',
+            desc: 'کوروش در مسیر ورودی کنار فرات سوار بر اسب جنگی می‌تازد و پس از رسیدن به دروازۀ آبی، پیاده وارد خیابان تشریفات بابل می‌شود.',
           },
           {
-            keys: 'عبور از روی نیزه / E',
-            title: 'بازیابی نیزه در فصل اول',
-            desc: 'با نزدیک شدن به نیزه‌های پرتاب‌شده روی زمین یا فشردن کلید E کنار آن‌ها می‌توانید نیزه‌ها را دوباره بردارید؛ همچنین با رسیدن به هر چک‌پوینت نیزه‌ها کامل شارژ می‌شوند.',
+            keys: 'F  ·  عبور / E',
+            title: 'پرتاب و بازیابی نیزه',
+            desc: 'با F نیزۀ پارسی پرتاب کنید؛ با عبور از روی نیزه‌های افتاده یا فشردن E کنار آن‌ها می‌توانید نیزه‌ها را بازیابی کنید.',
           },
           {
-            keys: 'گارد جاویدان و بِلشَصَّر',
-            title: 'نبرد در کاخ بابل',
-            desc: 'همراه با سپاهیان گارد جاویدان بجنگید و با نیزه یا ضربات به‌موقع گارد طلایی شاه بِلشَصَّر را بشکنید.',
+            keys: 'C / Ctrl چپ',
+            title: 'مخفی‌کاری (حالت خمیده)',
+            desc: 'کاهش دامنۀ دید نگهبانان برای غافلگیر کردن دشمنان.',
           },
         ],
       },
       ch2: {
-        title: 'ویژگی‌های اختصاصی فصل دوم · داریوش بزرگ',
-        tag: 'تنها در فصل دوم (دژ سیکَیَووَتیش)',
+        title: 'فصل دوم · داریوش بزرگ (۵۲۲ پ.م)',
+        tag: 'دژ سیکَیَووَتیش',
         items: [
           {
             keys: 'Tab / R / کلیک وسط',
-            title: 'چرخیدن گرگی (قفل هدف و چرخش دایره‌ای)',
-            desc: 'دوربین روی دشمن مقابل شما (نگهبان یا گئومات) — یا در نبود دشمن، روی همان نقطه‌ای که نشانه گرفته‌اید — قفل می‌شود. با A و D دقیقاً به شکل دایره‌ای دور هدف بچرخید، با W و S فاصله را تنظیم کنید و با Shift سریع‌تر دور هدف حرکت کنید. با زدن دوبارۀ کلید قفل آزاد می‌شود.',
-          },
-          {
-            keys: 'نگه‌داشتن کلیک راست',
-            title: 'سپر هخامنشی',
-            desc: 'بالا آوردن سپر برای دفع تیر کمانداران، نیزه‌ها، ضربات شمشیر و گلوله‌های آتش گئومات.',
+            title: 'چرخیدن گرگی (قفل هدف)',
+            desc: 'روی دشمن یا گئومات قفل کنید تا با A و D به‌صورت دایره‌ای دور هدف بچرخید.',
           },
           {
             keys: 'Q',
             title: 'کمان پارسی',
-            desc: 'شلیک تیر دقیق برای از پا درآوردن کمانداران روی برج‌ها و بالکن‌های مرتفع، یا خاموش کردن مشعل‌ها از راه دور. از پای درآوردن هر کماندار یک تیر برمی‌گرداند.',
+            desc: 'شلیک دقیق به کمانداران روی برج‌ها یا خاموش کردن مشعل‌ها از راه دور.',
           },
           {
             keys: 'E',
             title: 'خاموش کردن مشعل‌های دژ',
-            desc: 'با خاموش کردن مشعل‌های اطراف در سایه پنهان می‌شوید و دید دشمنان به‌شدت کاهش می‌یابد. مشعل‌های خاموش‌شده حتی پس از بازگشت به چک‌پوینت نیز خاموش باقی می‌مانند.',
-          },
-          {
-            keys: 'نبرد با گئومات',
-            title: 'پرده دود و حلقۀ آتش گئومات',
-            desc: 'هنگام ناپدید شدن گئومات در دود، قفل هدف خودکار آزاد می‌شود تا مراقب کمین از پشت سر باشید؛ در برابر رگبار آتش سپر بگیرید و هنگام حلقۀ آتش عقب بکشید.',
+            desc: 'با خاموش کردن مشعل‌ها در سایه پنهان شوید و دید نگهبانان را کم کنید.',
           },
         ],
       },
       ch3: {
-        title: 'ویژگی‌های اختصاصی فصل سوم · راه شاهی و چاپارخانه',
-        tag: 'تنها در فصل سوم (تاخت شوش تا سارد)',
+        title: 'فصل سوم · نبرد درۀ سند / هندوش (۵۱۸ پ.م)',
+        tag: 'فیل‌های جنگی، آرایش تاکتیکی گارد جاویدان و تیر آتشین',
+        items: [
+          {
+            keys: '1  ·  2  ·  3',
+            title: 'فرماندهی تاکتیکی گارد جاویدان',
+            desc: 'آرایش ۸ سرباز پیشگام گارد جاویدان را لحظه‌ای تغییر دهید: [1] دیوارۀ سپر برای دفع تیر کمانداران؛ [2] گشودن شکاف برای باز کردن راه عبور فیل‌های یورش‌برنده و ضربه به پهلویشان؛ [3] یورش همه‌جانبه به صف دشمن.',
+          },
+          {
+            keys: 'E  ·  Q',
+            title: 'آتشدان‌ها و تیر آتشین',
+            desc: 'کنار هر آتشدان کلید E را بزنید تا ۵ تیر آتشین روشن شود. با Q تیر آتشین شلیک کنید تا کوزه‌های روغن را منفجر کرده یا برجک‌های کمانداران بامبویی را به آتش بکشید و واژگون کنید!',
+          },
+          {
+            keys: 'نوار وحشت فیل',
+            title: 'رم دادن فیل‌های جنگی زرهپوش',
+            desc: 'زره جلوی فیل‌ها ضربۀ شمشیر را کم می‌کند. با تیر آتشین، انفجار کوزه‌های روغن و شیپور کرنا [F] نوار وحشت فیل را به ۱۰۰٪ برسانید تا به عقب رم کند و صفوف دشمن را زیر پا بگذارد!',
+          },
+          {
+            keys: 'F',
+            title: 'شیپور کرنای جنگی',
+            desc: 'نواختن کرنا فیل‌های نزدیک را وحشت‌زده می‌کند و به گارد جاویدان روحیه و جان می‌بخشد.',
+          },
+          {
+            keys: 'Tab / R / کلیک وسط',
+            title: 'قفل هدف و نبرد دو مرحله‌ای با راجۀ هندوش',
+            desc: 'در مرحلۀ نخست فیل زرین‌زرۀ راجه را رم دهید تا او به زمین بپرد؛ سپس در مرحلۀ دوم با قفل هدف، سپر [کلیک راست] و شمشیر، راجه را شکست دهید.',
+          },
+        ],
+      },
+      ch4: {
+        title: 'فصل چهارم · راه شاهی و چاپارخانه (۵۱۵ پ.م)',
+        tag: 'تاخت شوش تا سارد',
         items: [
           {
             keys: 'W A S D  ·  Shift',
-            title: 'تاخت سواره و مدیریت نفس اسب',
-            desc: 'زیر پرچم سرخ درفش شهباز در طول راه شاهی بتازید. با نگه‌داشتن Shift چهارنعل بروید، اما مراقب نفس اسب باشید تا خسته و کند نشود.',
+            title: 'تاخت سواره ۳۶۰ درجه و نفس اسب',
+            desc: 'بر اساس زاویۀ دیدتان آزادانه در همۀ جهات بتازید و با Shift چهارنعل بروید، اما مراقب نفس اسب باشید.',
           },
           {
             keys: 'Space',
             title: 'پرش اسب از روی موانع',
-            desc: 'در لحظۀ مناسب از روی تنۀ درختان افتاده، سنگ‌ریزه‌ها و موانع چوبی راهزنان بپرید تا سرعتتان کم نشود.',
+            desc: 'از روی تنۀ درختان افتاده و سنگ‌ریزه‌های کوهستان بپرید تا سرعتتان کم نشود.',
           },
           {
             keys: 'کلیک چپ  ·  Q / کلیک راست',
-            title: 'شمشیر سواره و کمان‌اندازی روی اسب',
-            desc: 'هنگام تاخت می‌توانید سر خود را آزادانه به اطراف بچرخانید تا سواران مزاحم را با شمشیر آکیناکس (کلیک چپ) یا تیر کمان پارسی (Q یا کلیک راست) از پا درآورید.',
+            title: 'شمشیر سواره و کمان‌اندازی (۱۰ تیر)',
+            desc: 'سواران شورشی را با شمشیر (کلیک چپ) یا کمان پارسی (Q / کلیک راست) از پا درآورید.',
           },
           {
             keys: 'E',
             title: 'تعویض پرشتاب اسب در چاپارخانه',
-            desc: 'وارد حیاط خشتی هر چاپارخانه شوید و کنار اسب‌های تازه‌نفس کلید E را بزنید تا روی اسب جدید بپرید و نفس اسب، جان و تیرهای کمان کامل شارژ شود. تعویض در حال سرعت یک سکۀ دریک طلا جایزه دارد.',
+            desc: 'در حیاط هر چاپارخانه کلید E را بزنید تا بر اسب تازه‌نفس بپرید؛ نفس اسب، ۴۰ واحد سلامتی و ۱۰ تیر شما پر می‌شود.',
           },
           {
             keys: 'F',
             title: 'شیپور کرنای هخامنشی',
-            desc: 'نواختن شیپور کرنا برای چند ثانیه سرعت اسب را به اوج می‌رساند و به عبور از طوفان یا فرار از محاصره کمک می‌کند.',
-          },
-          {
-            keys: 'دوراهی‌های مسیر',
-            title: 'گردنۀ طوفانی یا جادۀ پرکمین',
-            desc: 'در هر دوراهی، مسیر چپ میان‌بُر سریع‌تر با باد و موانع بیشتر و راهزنان کمتر است؛ مسیر راست جادۀ هموارتر با طوفان کمتر اما کمین سنگین‌تر سواران راهزن و کمانداران است.',
+            desc: 'با کرنا سرعت اسب را افزایش دهید و در پایان مسیر، سرکردۀ شورشیان را پیش از دروازۀ سارد شکست دهید.',
           },
         ],
       },
@@ -337,27 +362,32 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
   const showCh1 = activeTab === 'all' || activeTab === 'ch1';
   const showCh2 = activeTab === 'all' || activeTab === 'ch2';
   const showCh3 = activeTab === 'all' || activeTab === 'ch3';
+  const showCh4 = activeTab === 'all' || activeTab === 'ch4';
 
   const renderSection = (
     section: { title: string; tag: string; items: GuideItem[] },
-    accent: 'neutral' | 'ch1' | 'ch2' | 'ch3',
+    accent: 'neutral' | 'ch1' | 'ch2' | 'ch3' | 'ch4',
   ) => {
     const tagColor =
-      accent === 'ch3'
+      accent === 'ch4'
         ? 'text-[#ffcf73]'
-        : accent === 'ch2'
-          ? 'text-[#f8de8b]'
-          : accent === 'ch1'
-            ? 'text-[#9bc2ff]'
-            : 'text-[#bfb28d]';
+        : accent === 'ch3'
+          ? 'text-[#7ce3b0]'
+          : accent === 'ch2'
+            ? 'text-[#f8de8b]'
+            : accent === 'ch1'
+              ? 'text-[#9bc2ff]'
+              : 'text-[#bfb28d]';
     const headerBorder =
-      accent === 'ch3'
+      accent === 'ch4'
         ? 'border-[#d48b3b]/60'
-        : accent === 'ch2'
-          ? 'border-[#e3b84c]/55'
-          : accent === 'ch1'
-            ? 'border-[#6b95e8]/45'
-            : 'border-[#d9b252]/30';
+        : accent === 'ch3'
+          ? 'border-[#4cb888]/60'
+          : accent === 'ch2'
+            ? 'border-[#e3b84c]/55'
+            : accent === 'ch1'
+              ? 'border-[#6b95e8]/45'
+              : 'border-[#d9b252]/30';
 
     return (
       <section className="flex flex-col">
@@ -384,9 +414,11 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
                 <span
                   dir="ltr"
                   className={`inline-block px-2.5 py-1 text-xs font-semibold border ${
-                    accent === 'ch2'
-                      ? 'bg-[#1a1333] border-[#e3b84c]/55 text-[#ffe494]'
-                      : 'bg-[#0b1330] border-[#d9b252]/40 text-[#f5da8b]'
+                    accent === 'ch3'
+                      ? 'bg-[#0e221b] border-[#4cb888]/55 text-[#a7f3d0]'
+                      : accent === 'ch2'
+                        ? 'bg-[#1a1333] border-[#e3b84c]/55 text-[#ffe494]'
+                        : 'bg-[#0b1330] border-[#d9b252]/40 text-[#f5da8b]'
                   } ${isFa ? 'font-persian' : 'font-mono tracking-tight'}`}
                 >
                   {item.keys}
@@ -430,7 +462,6 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
           isFa ? 'font-persian text-right' : 'text-left'
         }`}
       >
-        {/* Top Header */}
         <div className="px-5 sm:px-8 pt-5 sm:pt-6 pb-4 border-b border-[#e3b84c]/30 flex flex-col gap-4 shrink-0">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1 min-w-0">
@@ -488,9 +519,8 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
             />
           )}
 
-          {/* Interactive Chapter Filter Tabs */}
           <div className="flex flex-wrap items-center gap-2">
-            {(['all', 'shared', 'ch1', 'ch2', 'ch3'] as GuideTab[]).map((tab) => {
+            {(['all', 'shared', 'ch1', 'ch2', 'ch3', 'ch4'] as GuideTab[]).map((tab) => {
               const isActive = activeTab === tab;
               return (
                 <button
@@ -512,15 +542,14 @@ export const GameGuideModal: React.FC<GameGuideModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6 flex flex-col gap-8">
           {showShared && renderSection(copy.sections.shared, 'neutral')}
           {showCh1 && renderSection(copy.sections.ch1, 'ch1')}
           {showCh2 && renderSection(copy.sections.ch2, 'ch2')}
           {showCh3 && renderSection(copy.sections.ch3, 'ch3')}
+          {showCh4 && renderSection(copy.sections.ch4, 'ch4')}
         </div>
 
-        {/* Clean Footer Action */}
         <div className="px-5 sm:px-8 py-4 border-t border-[#e3b84c]/30 bg-[#060b1d] flex items-center justify-end shrink-0">
           <button
             type="button"
