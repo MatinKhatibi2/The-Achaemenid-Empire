@@ -1624,7 +1624,7 @@ export function App() {
             )}
 
             {/* Horizontal Scrollable Chronological Chapter Carousel (Scalable for Future Chapters) */}
-            <div className="relative w-full max-w-4xl mt-2 flex items-center gap-2 sm:gap-3">
+            <div dir="ltr" className="relative w-full max-w-4xl mt-2 flex items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => handleScrollChapters(-320)}

@@ -2051,6 +2051,16 @@ export class BabylonGameEngine {
     this.guards.forEach((g) => {
       g.human.group.visible = false;
     });
+    this.bloodDecals.forEach((d) => {
+      d.visible = false;
+    });
+    this.spears.forEach((s) => this.scene.remove(s.mesh));
+    this.spears = [];
+    for (let i = 0; i < this.particles.length; i++) {
+      this.particles[i].life = 0;
+      this.particlePositions[i * 3 + 1] = -999;
+    }
+    this.particlePoints.geometry.attributes.position.needsUpdate = true;
     this.horseRig.visible = false;
     this.swordRig.visible = false;
     this.readySpearRig.visible = false;

@@ -1451,24 +1451,24 @@ export class RoyalRoadGameEngine {
       if (e.role === 'captain') {
         // FORMIDABLE BOSS AI: Strong relentless pursuit & cutting off the courier in front of Sardis Gate
         if (e.state === 'charge') {
-          targetVz = 19.5;
+          targetVz = 17.5;
           const desiredX = Math.max(
             bounds.minX + 1.0,
             Math.min(bounds.maxX - 1.0, this.px + e.joustOffset * 0.85)
           );
-          targetVx = Math.max(-8.8, Math.min(8.8, (desiredX - e.x) * 2.8));
+          targetVx = Math.max(-7.6, Math.min(7.6, (desiredX - e.x) * 2.5));
           if (dz > 11) {
             e.state = 'wheel';
             e.joustOffset = -e.joustOffset;
           }
         } else {
-          // High-speed pursuit at 23.5 m/s to wheel back and intercept the courier
-          targetVz = -23.5;
+          // High-speed pursuit at 21.0 m/s to wheel back and intercept the courier
+          targetVz = -21.0;
           const desiredX = Math.max(
             bounds.minX + 1.0,
             Math.min(bounds.maxX - 1.0, this.px + e.joustOffset * 1.1)
           );
-          targetVx = Math.max(-8.5, Math.min(8.5, (desiredX - e.x) * 2.5));
+          targetVx = Math.max(-7.4, Math.min(7.4, (desiredX - e.x) * 2.25));
           // Keep Captain cleanly in front of the Sardis Gate portcullis
           if (dz < -20 || e.z < -1536) {
             e.state = 'charge';
@@ -1508,7 +1508,7 @@ export class RoyalRoadGameEngine {
         }
       }
 
-      const accel = e.role === 'captain' ? 6.8 : 5.5;
+      const accel = e.role === 'captain' ? 6.1 : 5.5;
       e.vx += (targetVx - e.vx) * Math.min(1, accel * dt);
       e.vz += (targetVz - e.vz) * Math.min(1, accel * dt);
       e.x += e.vx * dt;
