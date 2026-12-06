@@ -474,6 +474,8 @@ export class BabylonGameEngine {
         } else if (e.code === 'KeyQ' || e.code === 'KeyF') {
           e.preventDefault();
           this.triggerSpearThrow();
+        } else if (e.code === 'KeyE') {
+          this.tryRecoverNearbySpear(3.4);
         } else if (e.code === 'KeyC') {
           this.sneakToggled = !this.sneakToggled;
         } else if (e.code === 'KeyR') {
@@ -1121,15 +1123,49 @@ export class BabylonGameEngine {
     this.emitHud();
   }
 
+  private tryRecoverNearbySpear(maxRadius: number): boolean {
+    if (this.mode !== 'play' || this.player.spears >= this.player.maxSpears) return false;
+    const str = STRINGS[this.language];
+
+    for (let i = this.spears.length - 1; i >= 0; i--) {
+      const sp = this.spears[i];
+      if (!sp.stuck || sp.stuckTimer < 0.25) continue;
+      const dx = sp.mesh.position.x - this.player.x;
+      const dz = sp.mesh.position.z - this.player.z;
+      if (dx * dx + dz * dz <= maxRadius * maxRadius && sp.mesh.position.y <= 3.2) {
+        this.scene.remove(sp.mesh);
+        this.spears.splice(i, 1);
+        this.player.spears = Math.min(this.player.maxSpears, this.player.spears + 1);
+        this.audio.playSpearImpact(false);
+        this.showCallout(str.callouts.spearRecovered, 1.35);
+        this.emitHud();
+        return true;
+      }
+    }
+    return false;
+  }
+
   private updateSpears(dt: number): void {
     const str = STRINGS[this.language];
 
-    for (let i = 0; i < this.spears.length; i++) {
+    for (let i = this.spears.length - 1; i >= 0; i--) {
       const sp = this.spears[i];
 
       if (sp.stuck) {
         sp.stuckTimer += dt;
-        // Thrown spears are NOT recoverable — spears recharge only upon reaching checkpoints.
+        // Walk-over spear recovery once settled (or pull from slightly further with [E])
+        if (sp.stuckTimer >= 0.35 && this.player.spears < this.player.maxSpears) {
+          const dx = sp.mesh.position.x - this.player.x;
+          const dz = sp.mesh.position.z - this.player.z;
+          if (dx * dx + dz * dz <= 2.15 * 2.15 && sp.mesh.position.y <= 2.6) {
+            this.scene.remove(sp.mesh);
+            this.spears.splice(i, 1);
+            this.player.spears = Math.min(this.player.maxSpears, this.player.spears + 1);
+            this.audio.playSpearImpact(false);
+            this.showCallout(str.callouts.spearRecovered, 1.35);
+            this.emitHud();
+          }
+        }
         continue;
       }
 
@@ -1196,10 +1232,10 @@ export class BabylonGameEngine {
             this.killGuard(g, !g.alerted);
             this.stampBloodPool(m.position.x, m.position.z, g.isBoss ? 1.05 : 0.78);
           }
-          // Spear drops near struck enemy as battlefield debris (non-recoverable)
+          // Spear drops near struck enemy so Cyrus can recover it
           sp.active = false;
           sp.stuck = true;
-          sp.mesh.position.y = 0.14;
+          sp.mesh.position.y = 0.16;
           sp.mesh.rotation.x = 0.08;
           break;
         }

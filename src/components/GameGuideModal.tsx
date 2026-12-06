@@ -83,9 +83,9 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
             desc: 'Cyrus rides his Persian warhorse automatically along the Euphrates approach outside Babylon, then dismounts at the Water-Gate to advance on foot.',
           },
           {
-            keys: 'Checkpoints',
-            title: 'Spear Resupply Rule',
-            desc: 'Thrown spears cannot be picked back up from the ground; your full quiver refills automatically at each checkpoint.',
+            keys: 'Walk Over / E',
+            title: 'Spear Recovery',
+            desc: 'Walk over thrown spears on the ground—or press E near stuck spears—to recover them back into your quiver. Checkpoints also refill your spears completely.',
           },
           {
             keys: 'Immortals & Belshazzar',
@@ -222,9 +222,9 @@ const GUIDE_COPY: Record<Language, GuideCopy> = {
             desc: 'کوروش در مسیر ورودی کنار فرات به‌طور خودکار سوار بر اسب جنگی می‌تازد و پس از رسیدن به دروازۀ آبی، پیاده وارد خیابان تشریفات بابل می‌شود.',
           },
           {
-            keys: 'ایستگاه ذخیره',
-            title: 'قانون شارژ نیزه‌ها در فصل اول',
-            desc: 'نیزه‌های پرتاب‌شده از روی زمین قابل برداشتن نیستند و تنها با رسیدن به هر چک‌پوینت دوباره کامل شارژ می‌شوند.',
+            keys: 'عبور از روی نیزه / E',
+            title: 'بازیابی نیزه در فصل اول',
+            desc: 'با نزدیک شدن به نیزه‌های پرتاب‌شده روی زمین یا فشردن کلید E کنار آن‌ها می‌توانید نیزه‌ها را دوباره بردارید؛ همچنین با رسیدن به هر چک‌پوینت نیزه‌ها کامل شارژ می‌شوند.',
           },
           {
             keys: 'گارد جاویدان و بِلشَصَّر',
