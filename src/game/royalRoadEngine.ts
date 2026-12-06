@@ -628,7 +628,7 @@ export class RoyalRoadGameEngine {
       rig.root.position.set(x, 0, spawnZ);
       rig.root.rotation.y = 0; // Faces +Z (straight toward the oncoming courier!)
       this.scene.add(rig.root);
-      const maxHp = role === 'captain' ? 320 : role === 'lancer' ? 72 : 56;
+      const maxHp = role === 'captain' ? 275 : role === 'lancer' ? 72 : 56;
       this.mountedEnemies.push({
         id: this.nextEnemyId++,
         role,
@@ -1449,26 +1449,26 @@ export class RoyalRoadGameEngine {
       let targetVz = 0;
 
       if (e.role === 'captain') {
-        // FORMIDABLE BOSS AI: Relentless high-speed pursuit & cutting off the courier in front of Sardis Gate!
+        // FORMIDABLE BOSS AI: Strong relentless pursuit & cutting off the courier in front of Sardis Gate
         if (e.state === 'charge') {
-          targetVz = 22.5;
+          targetVz = 19.5;
           const desiredX = Math.max(
             bounds.minX + 1.0,
             Math.min(bounds.maxX - 1.0, this.px + e.joustOffset * 0.85)
           );
-          targetVx = Math.max(-10.5, Math.min(10.5, (desiredX - e.x) * 3.1));
+          targetVx = Math.max(-8.8, Math.min(8.8, (desiredX - e.x) * 2.8));
           if (dz > 11) {
             e.state = 'wheel';
             e.joustOffset = -e.joustOffset;
           }
         } else {
-          // Sprint at 27.5 m/s to overtake & intercept the courier even during a Karna Horn boost!
-          targetVz = -27.5;
+          // High-speed pursuit at 23.5 m/s to wheel back and intercept the courier
+          targetVz = -23.5;
           const desiredX = Math.max(
             bounds.minX + 1.0,
             Math.min(bounds.maxX - 1.0, this.px + e.joustOffset * 1.1)
           );
-          targetVx = Math.max(-10.0, Math.min(10.0, (desiredX - e.x) * 2.8));
+          targetVx = Math.max(-8.5, Math.min(8.5, (desiredX - e.x) * 2.5));
           // Keep Captain cleanly in front of the Sardis Gate portcullis
           if (dz < -20 || e.z < -1536) {
             e.state = 'charge';
@@ -1508,7 +1508,7 @@ export class RoyalRoadGameEngine {
         }
       }
 
-      const accel = e.role === 'captain' ? 7.8 : 5.5;
+      const accel = e.role === 'captain' ? 6.8 : 5.5;
       e.vx += (targetVx - e.vx) * Math.min(1, accel * dt);
       e.vz += (targetVz - e.vz) * Math.min(1, accel * dt);
       e.x += e.vx * dt;
@@ -1559,19 +1559,19 @@ export class RoyalRoadGameEngine {
           this.fireEnemyArrow(new THREE.Vector3(e.x, 2.35, e.z));
         }
       } else if (e.role === 'captain') {
-        // Boss Couched Gilded Lance Strike (heavy impact + horse stagger!)
-        if (dist < 4.7 && e.attackCd <= 0) {
-          e.attackCd = 1.1;
+        // Boss Couched Gilded Lance Strike (strong impact + slight horse stagger)
+        if (dist < 4.5 && e.attackCd <= 0) {
+          e.attackCd = 1.25;
           e.rig.weaponArm.rotation.x = -0.95;
-          this.velZ *= 0.62;
-          this.velX *= 0.62;
-          this.damagePlayer(24);
+          this.velZ *= 0.68;
+          this.velX *= 0.68;
+          this.damagePlayer(20);
         } else {
           e.rig.weaponArm.rotation.x += (0 - e.rig.weaponArm.rotation.x) * Math.min(1, 6 * dt);
         }
-        // Boss War-Bow Volleys at medium-long range so kiting him isn't free!
-        if (e.rangedCd <= 0 && dist >= 9 && dist < 44) {
-          e.rangedCd = 1.55 + Math.random() * 0.35;
+        // Boss War-Bow Volleys at medium-long range
+        if (e.rangedCd <= 0 && dist >= 9 && dist < 42) {
+          e.rangedCd = 1.85 + Math.random() * 0.45;
           this.fireEnemyArrow(new THREE.Vector3(e.x, 2.6, e.z));
         }
       } else {
