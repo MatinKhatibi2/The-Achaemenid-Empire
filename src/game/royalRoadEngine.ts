@@ -677,20 +677,21 @@ export class RoyalRoadGameEngine {
     addMounted(-106, 3.0, 'lancer', 2.4, -7, 'main');
     addMounted(-120, -3.2, 'archer', -2.4, -10, 'main');
 
-    // Fork 1 (Elamite Plains): Left Storm Pass (2 mounted + 2 archers) vs Right Ambush Road (5 mounted + 3 archers)
-    addMounted(-186, -13.6, 'lancer', -2.2, -6, 'weather');
-    addMounted(-246, -10.2, 'archer', 2.4, -11, 'weather');
-    addRoadside(-18.5, 0.7, -212, 'weather');
-    addRoadside(-18.5, 0.7, -266, 'weather');
+    // Fork 1 (Elamite Plains): Balanced trade-off!
+    // Left Storm Pass (3 mounted + 3 cliff archers + heavy rockfalls) vs Right Imperial Caravan Road (faster paved road + supply bonus, 4 mounted + 2 archers)
+    addMounted(-176, -13.6, 'lancer', -2.2, -6, 'weather');
+    addMounted(-222, -10.2, 'archer', 2.4, -11, 'weather');
+    addMounted(-262, -13.0, 'lancer', -2.1, -6, 'weather');
+    addRoadside(-18.5, 0.9, -186, 'weather');
+    addRoadside(-18.5, 1.0, -230, 'weather');
+    addRoadside(-18.5, 0.8, -270, 'weather');
 
-    addMounted(-156, 10.2, 'lancer', -2.2, -6, 'ambush');
-    addMounted(-184, 14.4, 'archer', 2.5, -12, 'ambush');
-    addMounted(-218, 10.6, 'lancer', -2.2, -5, 'ambush');
-    addMounted(-248, 14.2, 'archer', 2.5, -10, 'ambush');
-    addMounted(-274, 11.4, 'lancer', -2.2, -5, 'ambush');
-    addRoadside(18.6, 0.8, -174, 'ambush');
-    addRoadside(18.6, 0.8, -228, 'ambush');
-    addRoadside(18.6, 0.8, -268, 'ambush');
+    addMounted(-164, 10.4, 'lancer', -2.2, -6, 'ambush');
+    addMounted(-202, 14.2, 'archer', 2.4, -11, 'ambush');
+    addMounted(-238, 10.6, 'lancer', -2.2, -5.5, 'ambush');
+    addMounted(-272, 13.8, 'archer', 2.4, -10, 'ambush');
+    addRoadside(18.6, 0.8, -190, 'ambush');
+    addRoadside(18.6, 0.8, -252, 'ambush');
 
     // Zagros Main Approach & Tigris Bridge Raiders
     addMounted(-426, -2.8, 'lancer', -2.4, -6, 'main');
@@ -698,45 +699,41 @@ export class RoyalRoadGameEngine {
     addMounted(-492, -1.8, 'lancer', -2.2, -6, 'main');
     addRoadside(8.4, 0.9, -472, 'main');
 
-    // Fork 2 (Zagros Rainstorm): Left Storm Pass (3 mounted + 2 archers) vs Right Ambush Road (6 mounted + 4 archers)
-    addMounted(-592, -13.5, 'lancer', -2.3, -6, 'weather');
-    addMounted(-654, -10.4, 'archer', 2.4, -11, 'weather');
-    addMounted(-718, -13.2, 'lancer', -2.2, -6, 'weather');
-    addRoadside(-18.6, 1.2, -626, 'weather');
-    addRoadside(-18.6, 1.2, -700, 'weather');
+    // Fork 2 (Zagros Rainstorm): Left Storm Pass (4 mounted + 3 cliff archers + landslides) vs Right Caravan Road (faster paved road + supply bonus, 4 mounted + 2 archers)
+    addMounted(-580, -13.5, 'lancer', -2.3, -6, 'weather');
+    addMounted(-628, -10.4, 'archer', 2.4, -11, 'weather');
+    addMounted(-678, -13.2, 'lancer', -2.2, -6, 'weather');
+    addMounted(-724, -10.6, 'archer', 2.3, -10, 'weather');
+    addRoadside(-18.6, 1.3, -604, 'weather');
+    addRoadside(-18.6, 1.4, -660, 'weather');
+    addRoadside(-18.6, 1.2, -714, 'weather');
 
-    addMounted(-568, 10.6, 'lancer', -2.3, -6, 'ambush');
-    addMounted(-602, 14.2, 'archer', 2.5, -12, 'ambush');
-    addMounted(-638, 10.5, 'lancer', -2.2, -5.5, 'ambush');
-    addMounted(-674, 14.0, 'archer', 2.4, -10, 'ambush');
-    addMounted(-710, 10.6, 'lancer', -2.3, -6, 'ambush');
-    addMounted(-742, 13.8, 'archer', 2.4, -10, 'ambush');
-    addRoadside(18.6, 1.4, -590, 'ambush');
-    addRoadside(18.6, 1.4, -648, 'ambush');
-    addRoadside(18.6, 1.4, -704, 'ambush');
-    addRoadside(18.6, 1.4, -746, 'ambush');
+    addMounted(-582, 10.6, 'lancer', -2.3, -6, 'ambush');
+    addMounted(-632, 14.2, 'archer', 2.4, -11, 'ambush');
+    addMounted(-684, 10.6, 'lancer', -2.2, -5.5, 'ambush');
+    addMounted(-734, 13.8, 'archer', 2.4, -10, 'ambush');
+    addRoadside(18.6, 1.2, -616, 'ambush');
+    addRoadside(18.6, 1.2, -708, 'ambush');
 
     // Euphrates Crossing Guard
     addMounted(-914, -2.5, 'lancer', -2.4, -6, 'main');
     addMounted(-930, 2.6, 'archer', 2.4, -10, 'main');
 
-    // Fork 3 (Anatolian Night Fog): Left Storm Pass (3 mounted + 2 archers) vs Right Ambush Road (6 mounted + 4 archers)
-    addMounted(-1018, -10.8, 'archer', 2.5, -11, 'weather');
-    addMounted(-1078, -13.4, 'lancer', -2.3, -6, 'weather');
-    addMounted(-1142, -10.6, 'lancer', 2.3, -6, 'weather');
-    addRoadside(-18.6, 0.9, -1052, 'weather');
-    addRoadside(-18.6, 0.9, -1126, 'weather');
+    // Fork 3 (Anatolian Night Fog): Left Storm Pass (4 mounted + 3 cliff archers + fog landslides) vs Right Caravan Road (faster paved road + supply bonus, 4 mounted + 2 archers)
+    addMounted(-1008, -10.8, 'archer', 2.5, -11, 'weather');
+    addMounted(-1056, -13.4, 'lancer', -2.3, -6, 'weather');
+    addMounted(-1104, -10.6, 'lancer', 2.3, -6, 'weather');
+    addMounted(-1148, -13.0, 'archer', -2.2, -10, 'weather');
+    addRoadside(-18.6, 1.1, -1034, 'weather');
+    addRoadside(-18.6, 1.0, -1090, 'weather');
+    addRoadside(-18.6, 0.9, -1140, 'weather');
 
-    addMounted(-998, 10.8, 'lancer', -2.3, -6, 'ambush');
-    addMounted(-1032, 14.2, 'archer', 2.5, -12, 'ambush');
-    addMounted(-1068, 10.6, 'lancer', -2.2, -5.5, 'ambush');
-    addMounted(-1104, 14.0, 'archer', 2.5, -11, 'ambush');
-    addMounted(-1136, 10.8, 'lancer', -2.3, -6, 'ambush');
-    addMounted(-1164, 13.8, 'archer', 2.4, -11, 'ambush');
-    addRoadside(18.6, 1.1, -1018, 'ambush');
-    addRoadside(18.6, 1.1, -1076, 'ambush');
-    addRoadside(18.6, 1.1, -1124, 'ambush');
-    addRoadside(18.6, 1.1, -1158, 'ambush');
+    addMounted(-1012, 10.8, 'lancer', -2.3, -6, 'ambush');
+    addMounted(-1060, 14.2, 'archer', 2.4, -11, 'ambush');
+    addMounted(-1108, 10.8, 'lancer', -2.2, -5.5, 'ambush');
+    addMounted(-1156, 13.8, 'archer', 2.4, -10, 'ambush');
+    addRoadside(18.6, 1.1, -1044, 'ambush');
+    addRoadside(18.6, 1.1, -1132, 'ambush');
 
     // Final Dawn Sprint to the Satrapal Palace of Sardis: Rebel Captain + 4 Elite Armored Escorts + 2 Archers!
     addMounted(-1325, -3.2, 'lancer', -2.4, -6.5, 'main');
@@ -905,11 +902,12 @@ export class RoyalRoadGameEngine {
       (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchSprint) &&
       !this.horseWinded;
 
-    const shortcutMult = this.routeBranch === 'weather' ? 1.14 : 1.0;
+    // Paved Right Caravan Road rewards couriers with faster highway gallop (+10%), whereas Left Storm Pass slows through wind & mud!
+    const shortcutMult = this.routeBranch === 'ambush' ? 1.1 : this.routeBranch === 'weather' ? 0.96 : 1.0;
     const boostBonus = this.hornBoostTimer > 0 ? 7.2 : 0;
     const windPenalty =
       this.routeBranch === 'weather' && (activeWeather === 'sandstorm' || activeWeather === 'rainstorm')
-        ? 0.92
+        ? 0.91
         : 1.0;
 
     // Camera horizontal basis vectors so WASD always moves relative to where the player is looking!
@@ -976,9 +974,9 @@ export class RoyalRoadGameEngine {
     }
     this.lateralVel = this.velX;
 
-    // Demanding Horse Stamina & Progressive Distance Fatigue (makes Chaparkhaneh horse swaps vital!)
+    // Demanding Horse Stamina & Progressive Distance Fatigue (Right paved road saves horse stamina; Left rocky pass taxes horse!)
     if (this.speed > 5) {
-      const fatigueRate = this.routeBranch === 'weather' ? 0.095 : 0.065;
+      const fatigueRate = this.routeBranch === 'weather' ? 0.115 : this.routeBranch === 'ambush' ? 0.048 : 0.065;
       this.horseFatigue = Math.min(37, this.horseFatigue + this.speed * fatigueRate * dt);
     }
     const effectiveMaxStam = this.getEffectiveMaxStamina();
@@ -986,7 +984,7 @@ export class RoyalRoadGameEngine {
     const isFastCanter = !isGalloping && this.speed > 13.5 && this.hornBoostTimer <= 0;
 
     if (isGalloping) {
-      const drainRate = this.routeBranch === 'weather' ? 30.0 : 23.0;
+      const drainRate = this.routeBranch === 'weather' ? 34.0 : this.routeBranch === 'ambush' ? 18.5 : 23.0;
       this.horseStamina = Math.max(0, this.horseStamina - drainRate * dt);
       if (this.horseStamina <= 1) {
         this.horseWinded = true;
@@ -1128,12 +1126,12 @@ export class RoyalRoadGameEngine {
             this.showCallout(str.callouts.obstacleCleared, 1.1);
           }
         } else {
-          // Rider clipped natural boulder/trunk — heavy stumble, sharp speed drop & 18 damage!
+          // Rider clipped natural boulder/trunk — heavy stumble, sharp speed drop & steeper penalty on Storm Pass
           obs.hit = true;
-          this.velX *= 0.32;
-          this.velZ *= 0.32;
+          this.velX *= 0.28;
+          this.velZ *= 0.28;
           this.speed = Math.hypot(this.velX, this.velZ);
-          this.damagePlayer(18);
+          this.damagePlayer(this.routeBranch === 'weather' ? 24 : 16);
         }
       }
     }
@@ -1172,13 +1170,18 @@ export class RoyalRoadGameEngine {
       this.showCaption(str.narration.sardisSprint, 6.2);
     }
 
-    // Callout when entering a chosen branch
+    // Callout & Caravan Road supply bonus when entering a chosen branch
     const forkIdx = this.pz < -940 ? 2 : this.pz < -510 ? 1 : 0;
     if ((this.routeBranch === 'weather' || this.routeBranch === 'ambush') && !this.announcedFork.has(forkIdx)) {
       this.announcedFork.add(forkIdx);
+      if (this.routeBranch === 'ambush') {
+        this.arrows = Math.min(this.maxArrows, this.arrows + 4);
+        this.hp = Math.min(this.maxHp, this.hp + 18);
+        this.daricCount += 1;
+      }
       this.showCallout(
         this.routeBranch === 'weather' ? str.callouts.forkWeather : str.callouts.forkAmbush,
-        2.5
+        3.0
       );
     }
   }
@@ -1906,9 +1909,14 @@ export class RoyalRoadGameEngine {
       }
     }
 
-    // Subtle sway on world banners
+    // Subtle sway on world banners (wall-mounted banners billow strictly outward away from masonry!)
     for (let i = 0; i < this.world.worldBanners.length; i++) {
-      this.world.worldBanners[i].rotation.y = Math.sin(t * 3.2 + i) * 0.14;
+      const b = this.world.worldBanners[i];
+      if (b.userData.wallMounted) {
+        b.rotation.x = -(0.02 + Math.abs(Math.sin(t * 2.5 + i)) * 0.075);
+      } else {
+        b.rotation.y = Math.sin(t * 3.2 + i) * 0.14;
+      }
     }
   }
 

@@ -913,9 +913,9 @@ export class SikayauvatisGameEngine {
       addGuard('melee', -4.2, 0, -68, 4.2, -68);
       addGuard('spearman', 0, 0, -88, 4.5, -96);
       addGuard('melee', -3.2, 0, -108, 3.2, -108);
-      // Elevated Gatehouse Battlement Archers (y = 6.2) shooting downward!
-      addGuard('archer', -8.6, 6.2, -117.2, -8.6, -117.2, true);
-      addGuard('archer', 8.6, 6.2, -117.2, 8.6, -117.2, true);
+      // Elevated Gatehouse Battlement Archers (y = 6.2) positioned symmetrically & cleanly shootable from front!
+      addGuard('archer', -8.6, 6.2, -116.8, -8.6, -116.8, true);
+      addGuard('archer', 8.6, 6.2, -116.8, 8.6, -116.8, true);
     }
 
     // Act II: Hypostyle Hall of the Twin Bulls (skip if starting at cp >= 2)
@@ -1781,6 +1781,60 @@ export class SikayauvatisGameEngine {
     this.playerLight.position.set(this.px, this.py + 0.5, this.pz);
   }
 
+  private segmentIntersectsBox3(a: THREE.Vector3, b: THREE.Vector3, box: THREE.Box3): boolean {
+    let tMin = 0;
+    let tMax = 1;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dz = b.z - a.z;
+
+    const axes: Array<[number, number, number, number]> = [
+      [a.x, dx, box.min.x, box.max.x],
+      [a.y, dy, box.min.y, box.max.y],
+      [a.z, dz, box.min.z, box.max.z],
+    ];
+    for (const [o, d, bMin, bMax] of axes) {
+      if (Math.abs(d) < 1e-6) {
+        if (o < bMin || o > bMax) return false;
+      } else {
+        const inv = 1 / d;
+        let t1 = (bMin - o) * inv;
+        let t2 = (bMax - o) * inv;
+        if (t1 > t2) {
+          const tmp = t1;
+          t1 = t2;
+          t2 = tmp;
+        }
+        tMin = Math.max(tMin, t1);
+        tMax = Math.min(tMax, t2);
+        if (tMin > tMax) return false;
+      }
+    }
+    return tMax >= 0 && tMin <= 1;
+  }
+
+  private isSegmentBlocked(a: THREE.Vector3, b: THREE.Vector3): boolean {
+    for (const box of this.world.solidBoxes) {
+      if (this.segmentIntersectsBox3(a, b, box)) return true;
+    }
+    const segDx = b.x - a.x;
+    const segDz = b.z - a.z;
+    const segLenSq = segDx * segDx + segDz * segDz;
+    for (const o of this.world.obstacles) {
+      const t =
+        segLenSq > 1e-6
+          ? clamp(((o.x - a.x) * segDx + (o.z - a.z) * segDz) / segLenSq, 0, 1)
+          : 0;
+      const cy = a.y + (b.y - a.y) * t;
+      if (cy < 0 || cy > 13.5) continue;
+      const cx = a.x + segDx * t - o.x;
+      const cz = a.z + segDz * t - o.z;
+      const r = o.r * 0.92;
+      if (cx * cx + cz * cz < r * r) return true;
+    }
+    return false;
+  }
+
   private movePlayerWithCollision(nx: number, nz: number): void {
     const zClamped = clamp(nz, -403, 5);
     const bound = getFortressCorridorBound(zClamped) - 0.85;
@@ -1797,8 +1851,45 @@ export class SikayauvatisGameEngine {
         z = o.z + (dz / d) * minR;
       }
     }
-    this.px = x;
-    this.pz = z;
+    // Solid body push-out against living ground guards, nobles, and Gaumata (cannot walk through soldiers!)
+    for (const g of this.guards) {
+      if (!g.alive || g.elevated) continue;
+      const dx = x - g.x;
+      const dz = z - g.z;
+      const minR = 0.92;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < minR * minR && dSq > 0.0001) {
+        const d = Math.sqrt(dSq);
+        x = g.x + (dx / d) * minR;
+        z = g.z + (dz / d) * minR;
+      }
+    }
+    for (const n of this.nobles) {
+      if (!n.alive) continue;
+      const dx = x - n.x;
+      const dz = z - n.z;
+      const minR = 0.72;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < minR * minR && dSq > 0.0001) {
+        const d = Math.sqrt(dSq);
+        x = n.x + (dx / d) * minR;
+        z = n.z + (dz / d) * minR;
+      }
+    }
+    if (this.boss.alive && this.boss.active && !this.boss.smokeHidden) {
+      const dx = x - this.boss.x;
+      const dz = z - this.boss.z;
+      const minR = 1.18;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < minR * minR && dSq > 0.0001) {
+        const d = Math.sqrt(dSq);
+        x = this.boss.x + (dx / d) * minR;
+        z = this.boss.z + (dz / d) * minR;
+      }
+    }
+    const finalBound = getFortressCorridorBound(z) - 0.85;
+    this.px = clamp(x, -finalBound, finalBound);
+    this.pz = clamp(z, -403, 5);
   }
 
   private updateGuards(dt: number): void {
@@ -1807,10 +1898,12 @@ export class SikayauvatisGameEngine {
 
     for (const g of this.guards) {
       if (!g.alive) {
-        if (g.deadT < 1) {
-          g.deadT = Math.min(1, g.deadT + dt * 2.4);
-          g.rig.body.rotation.x = -g.deadT * (Math.PI / 2);
-          g.rig.body.position.y = -g.deadT * 0.42;
+        g.deadT += dt;
+        const fallP = Math.min(1, g.deadT * 2.4);
+        g.rig.body.rotation.x = -fallP * (Math.PI / 2 - 0.04);
+        g.rig.body.position.y = fallP * 0.22;
+        if (g.deadT > 9.5) {
+          g.rig.root.visible = false;
         }
         if (g.bleedTimer > 0) {
           g.bleedTimer = Math.max(0, g.bleedTimer - dt);
@@ -1914,40 +2007,32 @@ export class SikayauvatisGameEngine {
         g.yaw = Math.atan2(tdx, tdz);
 
         if (g.role === 'archer') {
-          // Elevated rooftop/balcony archer shoots downward!
-          if (bestDist < 42 && g.atkCd <= 0) {
+          // Elevated rooftop/balcony archer ONLY shoots if true 3D sightline is clear of ceilings, balconies & walls!
+          const origin = this._tmpV2.set(g.x, g.y + 1.55, g.z);
+          const aimTarget = new THREE.Vector3(targetX, targetY, targetZ);
+          if (bestDist < 42 && g.atkCd <= 0 && !this.isSegmentBlocked(origin, aimTarget)) {
             g.atkCd = 1.9 + Math.random() * 0.6;
             g.swingT = 0.35;
             this.audio.playBowShoot();
-            this.spawnEnemyProjectile(
-              'arrow',
-              this._tmpV2.set(g.x, g.y + 1.55, g.z),
-              new THREE.Vector3(targetX, targetY, targetZ),
-              34,
-              14,
-            );
+            this.spawnEnemyProjectile('arrow', origin, aimTarget, 34, 14);
           }
         } else if (g.role === 'spearman' && bestDist > 6.5 && bestDist < 24) {
-          // Spear-thrower hurls dark spears from mid-range!
+          // Spear-thrower hurls dark spears from mid-range only with clear sightline!
           if (bestDist > 13) {
             g.x += (tdx / bestDist) * 3.6 * dt;
             g.z += (tdz / bestDist) * 3.6 * dt;
             g.walkPhase += dt * 6.5;
           }
-          if (g.atkCd <= 0) {
+          const origin = this._tmpV2.set(g.x, g.y + 1.5, g.z);
+          const aimTarget = new THREE.Vector3(targetX, targetY, targetZ);
+          if (g.atkCd <= 0 && !this.isSegmentBlocked(origin, aimTarget)) {
             g.atkCd = 2.15 + Math.random() * 0.55;
             g.swingT = 0.4;
             this.audio.playSpearThrow();
-            this.spawnEnemyProjectile(
-              'spear',
-              this._tmpV2.set(g.x, g.y + 1.5, g.z),
-              new THREE.Vector3(targetX, targetY, targetZ),
-              28,
-              17,
-            );
+            this.spawnEnemyProjectile('spear', origin, aimTarget, 28, 17);
           }
         } else {
-          // Melee advance & strike
+          // Melee advance & strike (with body separation from other guards)
           if (bestDist > 2.15) {
             const b = getFortressCorridorBound(g.z) - 0.9;
             g.x = clamp(g.x + (tdx / bestDist) * 4.8 * dt, -b, b);
@@ -1960,6 +2045,20 @@ export class SikayauvatisGameEngine {
               this.damageNoble(targetNoble, 15);
             } else {
               this.damagePlayer(15, g.x, g.z);
+            }
+          }
+        }
+        // Keep living ground guards separated from each other
+        if (!g.elevated) {
+          for (const other of this.guards) {
+            if (other === g || !other.alive || other.elevated) continue;
+            const sdx = g.x - other.x;
+            const sdz = g.z - other.z;
+            const sdSq = sdx * sdx + sdz * sdz;
+            if (sdSq < 0.85 * 0.85 && sdSq > 0.0001) {
+              const sd = Math.sqrt(sdSq);
+              g.x += (sdx / sd) * (0.85 - sd) * 0.5;
+              g.z += (sdz / sd) * (0.85 - sd) * 0.5;
             }
           }
         }
@@ -2270,6 +2369,7 @@ export class SikayauvatisGameEngine {
         continue;
       }
 
+      const prevPos = p.pos.clone();
       p.vel.y -= (p.kind === 'arrow' ? 7.2 : 11.5) * dt;
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos);
@@ -2293,14 +2393,31 @@ export class SikayauvatisGameEngine {
         continue;
       }
 
-      // Check hit against guards (including elevated archers!)
+      // Continuous segment hit check against guards (reliable straight-on hits on elevated gatehouse & balcony archers!)
+      const segX = p.pos.x - prevPos.x;
+      const segY = p.pos.y - prevPos.y;
+      const segZ = p.pos.z - prevPos.z;
+      const segLenSq = segX * segX + segY * segY + segZ * segZ;
+
       for (const g of this.guards) {
         if (!g.alive) continue;
-        const dx = p.pos.x - g.x;
-        const dz = p.pos.z - g.z;
-        const dy = p.pos.y - (g.y + 1.2);
-        if (dx * dx + dz * dz < 0.72 * 0.72 && Math.abs(dy) < 1.15) {
-          const headshot = p.pos.y > g.y + 1.55;
+        const tProj =
+          segLenSq > 1e-6
+            ? clamp(
+                ((g.x - prevPos.x) * segX + (g.y + 1.18 - prevPos.y) * segY + (g.z - prevPos.z) * segZ) / segLenSq,
+                0,
+                1,
+              )
+            : 1;
+        const hx = prevPos.x + segX * tProj;
+        const hy = prevPos.y + segY * tProj;
+        const hz = prevPos.z + segZ * tProj;
+        const dx = hx - g.x;
+        const dz = hz - g.z;
+        const dy = hy - (g.y + 1.18);
+        const hitR = g.role === 'archer' ? 0.92 : 0.78;
+        if (dx * dx + dz * dz < hitR * hitR && Math.abs(dy) < 1.18) {
+          const headshot = hy > g.y + 1.52;
           const dmg = p.kind === 'spear' ? 5.5 : headshot ? 5.0 : 3.2;
           g.hp -= dmg;
           g.hitT = 0.22;
@@ -2313,7 +2430,7 @@ export class SikayauvatisGameEngine {
           this.audio.playSpearImpact(true);
           this.setHitMarker(headshot ? 'crit' : 'hit');
           if (headshot) this.showCallout(str.callouts.headshot);
-          this.spawnBloodSpray(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z, headshot ? 16 : 11);
+          this.spawnBloodSpray(hx, hy, hz, p.vel.x, p.vel.z, headshot ? 16 : 11);
           if (g.hp <= 0) this.killGuard(g);
           consumed = true;
           break;
@@ -2322,10 +2439,22 @@ export class SikayauvatisGameEngine {
 
       // Check hit against Boss Gaumata
       if (!consumed && this.boss.alive && this.boss.active && !this.boss.smokeHidden) {
-        const dx = p.pos.x - this.boss.x;
-        const dz = p.pos.z - this.boss.z;
-        if (dx * dx + dz * dz < 0.95 * 0.95 && p.pos.y > 0.2 && p.pos.y < 2.8) {
-          const crit = p.pos.y > 2.05;
+        const tProj =
+          segLenSq > 1e-6
+            ? clamp(
+                ((this.boss.x - prevPos.x) * segX + (1.4 - prevPos.y) * segY + (this.boss.z - prevPos.z) * segZ) /
+                  segLenSq,
+                0,
+                1,
+              )
+            : 1;
+        const hx = prevPos.x + segX * tProj;
+        const hy = prevPos.y + segY * tProj;
+        const hz = prevPos.z + segZ * tProj;
+        const dx = hx - this.boss.x;
+        const dz = hz - this.boss.z;
+        if (dx * dx + dz * dz < 1.0 * 1.0 && hy > 0.2 && hy < 2.8) {
+          const crit = hy > 2.05;
           this.damageBoss(p.kind === 'spear' ? 4.0 : crit ? 3.2 : 2.1, crit, p.vel.x, p.vel.z);
           consumed = true;
         }
@@ -2337,10 +2466,13 @@ export class SikayauvatisGameEngine {
         continue;
       }
 
-      // Floor / wall collision
-      const bnd = getFortressCorridorBound(p.pos.z) + 1.6;
-      if (p.pos.y <= 0.14 || Math.abs(p.pos.x) > bnd || p.pos.z < -407 || p.life <= 0) {
+      // True 3D Floor / Wall / Balcony / Column collision (no invisible corridor mid-air clipping!)
+      const hitWall = this.isSegmentBlocked(prevPos, p.pos);
+      if (p.pos.y <= 0.14 || hitWall || Math.abs(p.pos.x) > 22 || p.pos.z < -407.5 || p.pos.z > 16 || p.life <= 0) {
         p.stuck = true;
+        if (hitWall) {
+          p.pos.copy(prevPos);
+        }
         p.pos.y = Math.max(0.14, p.pos.y);
         p.mesh.position.copy(p.pos);
         p.life = p.kind === 'spear' ? 24 : 3.5;
@@ -2353,6 +2485,7 @@ export class SikayauvatisGameEngine {
     for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
       const p = this.enemyProjectiles[i];
       p.life -= dt;
+      const prevPos = p.pos.clone();
       if (p.kind !== 'fireball') {
         p.vel.y -= 6.5 * dt;
       }
@@ -2360,6 +2493,18 @@ export class SikayauvatisGameEngine {
       p.mesh.position.copy(p.pos);
       if (p.kind !== 'fireball') {
         p.mesh.lookAt(p.pos.x + p.vel.x, p.pos.y + p.vel.y, p.pos.z + p.vel.z);
+      }
+
+      // Strictly block enemy arrows, spears & fireballs on fortress walls, balconies, ceilings & columns!
+      if (this.isSegmentBlocked(prevPos, p.pos)) {
+        if (p.kind === 'fireball') {
+          this.spawnBurst(prevPos.x, Math.max(0.4, prevPos.y), prevPos.z, 10, 0xff7722, 3.6);
+        } else {
+          this.spawnBurst(prevPos.x, prevPos.y, prevPos.z, 4, 0xd8c8a2, 2.2);
+        }
+        this.scene.remove(p.mesh);
+        this.enemyProjectiles.splice(i, 1);
+        continue;
       }
 
       // Hit player?
@@ -2403,8 +2548,8 @@ export class SikayauvatisGameEngine {
   private updateKillSlowMo(dt: number): void {
     this.killSlowTimer -= dt;
     this.boss.deadT = Math.min(1, this.boss.deadT + dt * 0.65);
-    this.boss.rig.body.rotation.x = -this.boss.deadT * (Math.PI / 2);
-    this.boss.rig.body.position.y = -this.boss.deadT * 0.55;
+    this.boss.rig.body.rotation.x = -this.boss.deadT * (Math.PI / 2 - 0.04);
+    this.boss.rig.body.position.y = this.boss.deadT * 0.26;
     // Slow dramatic camera focus toward Gaumata's fall
     this.camera.lookAt(this.boss.x, 1.3, this.boss.z);
 
@@ -2494,9 +2639,11 @@ export class SikayauvatisGameEngine {
       this.hemiLight.intensity += (targetHemi - this.hemiLight.intensity) * Math.min(1, dt * 3.2);
     }
 
-    // Gentle wind animation on waving flags
+    // Gentle wind animation on waving flags (wall-draped banners billow strictly OUTWARD away from masonry!)
     const wave = Math.sin(this.elapsed * 3.1) * 0.14;
-    for (const b of this.world.usurperBanners) b.cloth.rotation.x = wave;
+    this.world.usurperBanners.forEach((b, idx) => {
+      b.cloth.rotation.x = -(0.02 + Math.abs(Math.sin(this.elapsed * 2.4 + idx * 0.9)) * 0.075);
+    });
     for (const s of this.world.victoryStandards) s.cloth.rotation.y = wave * 1.4;
     for (const s of this.world.behistunStandards) s.cloth.rotation.y = wave * 1.4;
     for (const n of this.nobles) {

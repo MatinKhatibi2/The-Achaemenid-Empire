@@ -1600,6 +1600,53 @@ export class IndusGameEngine {
         this.pz = c.z + (dz / d) * minD;
       }
     }
+    // Solid body push-out against living ground soldiers, elephants, Raja, and Immortals (cannot walk through soldiers!)
+    for (const s of this.soldiers) {
+      if (!s.alive || s.towerId !== undefined) continue;
+      const dx = this.px - s.x;
+      const dz = this.pz - s.z;
+      const d = Math.hypot(dx, dz);
+      const minD = 0.88;
+      if (d < minD && d > 0.001) {
+        this.px = s.x + (dx / d) * minD;
+        this.pz = s.z + (dz / d) * minD;
+      }
+    }
+    for (const el of this.elephants) {
+      if (el.hp <= 0 || el.state === 'routed') continue;
+      const dx = this.px - el.x;
+      const dz = this.pz - el.z;
+      const d = Math.hypot(dx, dz);
+      const minD = el.isRoyalBoss ? 3.2 : 2.55;
+      if (d < minD && d > 0.001) {
+        this.px = el.x + (dx / d) * minD;
+        this.pz = el.z + (dz / d) * minD;
+      }
+    }
+    if (this.raja.active && this.raja.alive) {
+      const dx = this.px - this.raja.x;
+      const dz = this.pz - this.raja.z;
+      const d = Math.hypot(dx, dz);
+      const minD = 1.15;
+      if (d < minD && d > 0.001) {
+        this.px = this.raja.x + (dx / d) * minD;
+        this.pz = this.raja.z + (dz / d) * minD;
+      }
+    }
+    for (const im of this.immortals) {
+      if (!im.alive) continue;
+      const dx = this.px - im.x;
+      const dz = this.pz - im.z;
+      const d = Math.hypot(dx, dz);
+      const minD = 0.7;
+      if (d < minD && d > 0.001) {
+        this.px = im.x + (dx / d) * minD;
+        this.pz = im.z + (dz / d) * minD;
+      }
+    }
+    const postB = this.level.getBoundsAtZ(this.pz);
+    this.px = THREE.MathUtils.clamp(this.px, postB.minX, postB.maxX);
+    this.pz = THREE.MathUtils.clamp(this.pz, -348, 16);
     this.py = this.level.getGroundYAt(this.pz);
 
     // 4-Stage Checkpoints & Act Transitions
@@ -1949,16 +1996,19 @@ export class IndusGameEngine {
               im.hp -= 38 * dt * 2.5;
               if (im.hp <= 0) {
                 im.alive = false;
-                im.rig.root.rotation.x = -Math.PI / 2;
-                im.rig.root.position.y = 0.14;
+                im.rig.root.rotation.x = -(Math.PI / 2 - 0.04);
+                im.rig.root.position.y = this.level.getGroundYAt(im.z) + 0.22;
               }
             }
           }
         }
 
-        // Keep boss inside temple courtyard bounds
+        // Allow Royal War Elephant to pursue Darius out through the temple gatehouse archway onto the plains!
         if (el.isRoyalBoss) {
-          if (el.z > -288 || el.z < -346 || Math.abs(el.x) > 19) {
+          if (el.z > -286 && el.z < -277) {
+            el.x = THREE.MathUtils.clamp(el.x, -3.6, 3.6);
+          }
+          if (el.z > -245 || el.z < -346 || Math.abs(el.x) > 22) {
             el.state = 'advance';
             el.stateT = 2.1;
           }
@@ -2024,10 +2074,12 @@ export class IndusGameEngine {
   private updateSoldiers(dt: number): void {
     for (const s of this.soldiers) {
       if (!s.alive) {
-        if (s.deathT < 1) {
-          s.deathT = Math.min(1, s.deathT + dt * 2.4);
-          s.rig.root.rotation.x = -s.deathT * (Math.PI / 2);
-          s.rig.root.position.y = Math.max(0.12, s.y * (1 - s.deathT));
+        s.deathT += dt;
+        const fallP = Math.min(1, s.deathT * 2.4);
+        s.rig.root.rotation.x = -fallP * (Math.PI / 2 - 0.04);
+        s.rig.root.position.y = s.y + fallP * 0.22;
+        if (s.deathT > 9.5) {
+          s.rig.root.visible = false;
         }
         continue;
       }
@@ -2089,11 +2141,23 @@ export class IndusGameEngine {
             targetIm.hp -= s.damage * shieldMit;
             if (targetIm.hp <= 0) {
               targetIm.alive = false;
-              targetIm.rig.root.rotation.x = -Math.PI / 2;
-              targetIm.rig.root.position.y = 0.14;
+              targetIm.rig.root.rotation.x = -(Math.PI / 2 - 0.04);
+              targetIm.rig.root.position.y = this.level.getGroundYAt(targetIm.z) + 0.22;
             }
           } else {
             this.hurtPlayer(s.damage, true);
+          }
+        }
+        // Keep living ground soldiers separated so regiments stay solid
+        for (const other of this.soldiers) {
+          if (other === s || !other.alive || other.towerId !== undefined) continue;
+          const sdx = s.x - other.x;
+          const sdz = s.z - other.z;
+          const sdSq = sdx * sdx + sdz * sdz;
+          if (sdSq < 0.82 * 0.82 && sdSq > 0.0001) {
+            const sd = Math.sqrt(sdSq);
+            s.x += (sdx / sd) * (0.82 - sd) * 0.45;
+            s.z += (sdz / sd) * (0.82 - sd) * 0.45;
           }
         }
         s.rig.root.position.set(s.x, s.y, s.z);
@@ -2107,7 +2171,8 @@ export class IndusGameEngine {
     if (!this.raja.alive) {
       if (this.raja.deathT < 1) {
         this.raja.deathT = Math.min(1, this.raja.deathT + dt * 1.6);
-        this.raja.rig.root.rotation.x = -this.raja.deathT * (Math.PI / 2);
+        this.raja.rig.root.rotation.x = -this.raja.deathT * (Math.PI / 2 - 0.04);
+        this.raja.rig.root.position.y = this.level.getGroundYAt(this.raja.z) + this.raja.deathT * 0.26;
       }
       return;
     }
@@ -2167,9 +2232,16 @@ export class IndusGameEngine {
       }
     }
 
-    this.raja.x = THREE.MathUtils.clamp(this.raja.x, -20.5, 20.5);
-    this.raja.z = THREE.MathUtils.clamp(this.raja.z, -346, -288);
-    this.raja.rig.root.position.set(this.raja.x, 0.04, this.raja.z);
+    // Allow Raja of Hindush to charge right OUT of the temple palace through the central archway to hunt Darius!
+    this.raja.z = THREE.MathUtils.clamp(this.raja.z, -346, -184);
+    const rajaBounds = this.level.getBoundsAtZ(this.raja.z);
+    if (this.raja.z > -285.5 && this.raja.z < -278.5) {
+      // Guide cleanly through the 12m central temple gatehouse portal without clipping the side walls
+      this.raja.x = THREE.MathUtils.clamp(this.raja.x, -4.6, 4.6);
+    } else {
+      this.raja.x = THREE.MathUtils.clamp(this.raja.x, rajaBounds.minX + 0.8, rajaBounds.maxX - 0.8);
+    }
+    this.raja.rig.root.position.set(this.raja.x, this.level.getGroundYAt(this.raja.z), this.raja.z);
   }
 
   private fireEnemyArrow(sx: number, sy: number, sz: number, dmg: number): void {

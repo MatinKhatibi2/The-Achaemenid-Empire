@@ -811,11 +811,12 @@ export function buildBabylonWorld(
   endingGroup.visible = false;
   scene.add(endingGroup);
 
-  // Achaemenid Crimson-Gold Royal Standards unfurled down the avenue & palace!
+  // Achaemenid Crimson-Gold Royal Standards unfurled down the avenue & palace (positioned well clear of walls)
   for (let z = -286; z >= -398; z -= 14) {
     for (const s of [-1, 1]) {
       const st = createRoyalStandard(8.2, pal, tx);
-      st.group.position.set(s * 12.0, 0, z);
+      const xPos = z > -342 ? s * 9.8 : s * 11.4;
+      st.group.position.set(xPos, 0, z);
       st.group.rotation.y = s < 0 ? 0 : PI;
       endingGroup.add(st.group);
       flagCloths.push(st.cloth);
@@ -824,7 +825,7 @@ export function buildBabylonWorld(
   for (const s of [-1, 1]) {
     for (const z of [-414, -432]) {
       const st = createRoyalStandard(9.2, pal, tx);
-      st.group.position.set(s * 6.8, 0, z);
+      st.group.position.set(s * 7.2, 0, z);
       st.group.rotation.y = s < 0 ? 0 : PI;
       endingGroup.add(st.group);
       flagCloths.push(st.cloth);

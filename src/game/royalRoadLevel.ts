@@ -265,9 +265,12 @@ export function buildRoyalRoadWorld(
         gate.add(mer);
       }
 
-      // Towering authentic SQUARE Derafsh Shahbaz imperial banners
-      const ban = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.0), bannerMat);
-      ban.position.set(sx * 10.6, isSardis ? 11.4 : 8.6, 3.35);
+      // Towering authentic SQUARE Derafsh Shahbaz imperial banners (pivoted at top & clear of tower face)
+      const banGeo = new THREE.PlaneGeometry(3.0, 3.0);
+      banGeo.translate(0, -1.5, 0);
+      const ban = new THREE.Mesh(banGeo, bannerMat);
+      ban.position.set(sx * 10.6, (isSardis ? 11.4 : 8.6) + 1.5, 3.55);
+      ban.userData.wallMounted = true;
       gate.add(ban);
       worldBanners.push(ban);
 
@@ -370,9 +373,12 @@ export function buildRoyalRoadWorld(
           gate.add(apCol);
         }
 
-        // Flanking Palace Square Derafsh Shahbaz imperial banners on back wall
-        const wallBanner = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), bannerMat);
-        wallBanner.position.set(sx * 9.8, 7.6, -39.75);
+        // Flanking Palace Square Derafsh Shahbaz imperial banners on back wall (pivoted at top & clear of masonry)
+        const wallBannerGeo = new THREE.PlaneGeometry(3.2, 3.2);
+        wallBannerGeo.translate(0, -1.6, 0);
+        const wallBanner = new THREE.Mesh(wallBannerGeo, bannerMat);
+        wallBanner.position.set(sx * 9.8, 7.6 + 1.6, -39.42);
+        wallBanner.userData.wallMounted = true;
         gate.add(wallBanner);
         worldBanners.push(wallBanner);
 
@@ -730,34 +736,38 @@ export function buildRoyalRoadWorld(
   // Intro natural fallen tree trunk on Susa main road
   addObstacle(0, -56, 'log');
 
-  // Fork 1 (Elamite Plains): Storm Pass (Left x = -12) has 4 natural hazards; Caravan Road (Right x = +12) has 1 fallen boulder
-  addObstacle(-12.2, -158, 'boulder');
-  addObstacle(-11.4, -196, 'log');
-  addObstacle(-13.0, -234, 'rockslide');
-  addObstacle(-11.8, -268, 'boulder');
+  // Fork 1 (Elamite Plains): Storm Pass (Left x = -12) has dense treacherous rockfalls; Caravan Road (Right x = +12) is smooth & fast
+  addObstacle(-12.2, -152, 'boulder');
+  addObstacle(-9.2, -178, 'rockslide');
+  addObstacle(-14.2, -200, 'log');
+  addObstacle(-11.4, -226, 'rockslide');
+  addObstacle(-13.8, -252, 'boulder');
+  addObstacle(-10.2, -274, 'rockslide');
   addObstacle(12.0, -214, 'boulder');
 
   // Zagros Main Approach
   addObstacle(-1.2, -422, 'log');
   addObstacle(1.0, -492, 'rockslide');
 
-  // Fork 2 (Zagros Rainstorm): Storm Pass (Left x = -12) has 5 natural hazards; Caravan Road (Right x = +12) has 2
-  addObstacle(-11.8, -574, 'rockslide');
-  addObstacle(-12.6, -612, 'log');
-  addObstacle(-11.2, -650, 'boulder');
-  addObstacle(-12.4, -692, 'rockslide');
-  addObstacle(-11.6, -732, 'log');
-  addObstacle(11.8, -622, 'boulder');
-  addObstacle(12.6, -708, 'log');
+  // Fork 2 (Zagros Rainstorm): Storm Pass (Left x = -12) has heavy mountain landslides; Caravan Road (Right x = +12) stays clear & fast
+  addObstacle(-11.8, -564, 'rockslide');
+  addObstacle(-14.4, -592, 'boulder');
+  addObstacle(-9.6, -618, 'log');
+  addObstacle(-12.8, -646, 'rockslide');
+  addObstacle(-10.2, -674, 'boulder');
+  addObstacle(-14.0, -704, 'rockslide');
+  addObstacle(-11.4, -734, 'log');
+  addObstacle(12.4, -662, 'log');
 
-  // Fork 3 (Anatolian Night Fog): Storm Pass (Left x = -12) has 5 natural hazards; Caravan Road (Right x = +12) has 2
-  addObstacle(-12.0, -1004, 'rockslide');
-  addObstacle(-11.2, -1042, 'log');
-  addObstacle(-12.8, -1082, 'boulder');
-  addObstacle(-11.6, -1122, 'rockslide');
-  addObstacle(-12.2, -1158, 'log');
-  addObstacle(12.2, -1056, 'log');
-  addObstacle(11.6, -1138, 'boulder');
+  // Fork 3 (Anatolian Night Fog): Storm Pass (Left x = -12) has fog-shrouded landslides; Caravan Road (Right x = +12) stays clear & fast
+  addObstacle(-12.0, -994, 'rockslide');
+  addObstacle(-9.4, -1022, 'boulder');
+  addObstacle(-14.2, -1050, 'log');
+  addObstacle(-11.6, -1078, 'rockslide');
+  addObstacle(-13.8, -1108, 'boulder');
+  addObstacle(-9.8, -1134, 'rockslide');
+  addObstacle(-12.4, -1160, 'log');
+  addObstacle(11.8, -1086, 'boulder');
 
   // Final Sardis Dawn Sprint natural stormfall hazards
   addObstacle(0.4, -1352, 'boulder');

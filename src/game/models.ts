@@ -649,18 +649,33 @@ export function createCyrusHero(pal: MaterialPalette): {
   addPart(rightArm, new THREE.TorusGeometry(0.095, 0.025, 6, 12), pal.gold, 0, -0.74, 0, PI / 2);
   addPart(rightArm, new THREE.SphereGeometry(0.09, 10, 8), pal.skin, 0, -0.82, 0);
 
-  // Barrel-shaped Cyrus Cylinder (LatheGeometry!)
-  const cylPoints = [
-    new THREE.Vector2(0.001, -0.36),
+  // Barrel-shaped Cyrus Cylinder: cuneiform ONLY on the curved barrel wall, plain baked clay on both end bases
+  const plainClayMat = new THREE.MeshStandardMaterial({
+    color: 0xb99463,
+    roughness: 0.9,
+    metalness: 0.02,
+  });
+  const handCylGroup = new THREE.Group();
+  handCylGroup.position.set(0, -1.04, 0);
+  handCylGroup.rotation.z = PI / 2;
+  const cylBarrelPts = [
     new THREE.Vector2(0.12, -0.36),
     new THREE.Vector2(0.16, -0.18),
     new THREE.Vector2(0.18, 0),
     new THREE.Vector2(0.16, 0.18),
     new THREE.Vector2(0.12, 0.36),
-    new THREE.Vector2(0.001, 0.36),
   ];
-  const cylGeo = new THREE.LatheGeometry(cylPoints, 24);
-  const cylinder = addPart(rightArm, cylGeo, pal.clayCylinder, 0, -1.04, 0, 0, 0, PI / 2);
+  handCylGroup.add(new THREE.Mesh(new THREE.LatheGeometry(cylBarrelPts, 24), pal.clayCylinder));
+  const handCapGeo = new THREE.CircleGeometry(0.122, 24);
+  const handTopCap = new THREE.Mesh(handCapGeo, plainClayMat);
+  handTopCap.position.y = 0.36;
+  handTopCap.rotation.x = -PI / 2;
+  const handBotCap = new THREE.Mesh(handCapGeo, plainClayMat);
+  handBotCap.position.y = -0.36;
+  handBotCap.rotation.x = PI / 2;
+  handCylGroup.add(handTopCap, handBotCap);
+  rightArm.add(handCylGroup);
+  const cylinder: THREE.Object3D = handCylGroup;
 
   // Left arm holding the royal golden Akinakes
   const leftArm = new THREE.Group();
@@ -680,19 +695,38 @@ export function createCyrusHero(pal: MaterialPalette): {
  */
 export function createCyrusCylinderShowcase(pal: MaterialPalette): THREE.Group {
   const g = new THREE.Group();
-  const pts = [
-    new THREE.Vector2(0.001, -0.92),
+  const cylGroup = new THREE.Group();
+  cylGroup.rotation.z = PI / 2;
+
+  // Curved barrel surface carries the Akkadian cuneiform inscription
+  const barrelPts = [
     new THREE.Vector2(0.34, -0.9),
     new THREE.Vector2(0.45, -0.52),
     new THREE.Vector2(0.5, 0),
     new THREE.Vector2(0.45, 0.52),
     new THREE.Vector2(0.34, 0.9),
-    new THREE.Vector2(0.001, 0.92),
   ];
-  const geo = new THREE.LatheGeometry(pts, 40);
-  const mesh = new THREE.Mesh(geo, pal.clayCylinder);
-  mesh.rotation.z = PI / 2;
-  g.add(mesh);
+  const barrelGeo = new THREE.LatheGeometry(barrelPts, 40);
+  cylGroup.add(new THREE.Mesh(barrelGeo, pal.clayCylinder));
+
+  // Both circular end bases are plain uninscribed baked clay (historically accurate!)
+  const plainClayEndMat = new THREE.MeshStandardMaterial({
+    color: 0xb99463,
+    roughness: 0.9,
+    metalness: 0.02,
+  });
+  const capPts = [
+    new THREE.Vector2(0.001, 0.92),
+    new THREE.Vector2(0.22, 0.912),
+    new THREE.Vector2(0.34, 0.9),
+  ];
+  const topCapGeo = new THREE.LatheGeometry(capPts, 40);
+  const topCap = new THREE.Mesh(topCapGeo, plainClayEndMat);
+  const botCap = new THREE.Mesh(topCapGeo, plainClayEndMat);
+  botCap.scale.y = -1;
+  cylGroup.add(topCap, botCap);
+
+  g.add(cylGroup);
 
   // Subtle glowing golden halo ring around the sacred charter
   const ring = new THREE.Mesh(

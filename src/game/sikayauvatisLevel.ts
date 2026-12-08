@@ -29,6 +29,7 @@ export interface FortressObstacle {
 export interface SikayauvatisWorld {
   torches: FortressTorch[];
   obstacles: FortressObstacle[];
+  solidBoxes: THREE.Box3[];
   usurperBanners: Array<{ root: THREE.Group; cloth: THREE.Mesh; baseY: number }>;
   victoryStandards: Array<{ root: THREE.Group; cloth: THREE.Mesh }>;
   behistunStandards: Array<{ root: THREE.Group; cloth: THREE.Mesh }>;
@@ -59,6 +60,15 @@ export function buildSikayauvatisWorld(
 ): SikayauvatisWorld {
   const torches: FortressTorch[] = [];
   const obstacles: FortressObstacle[] = [];
+  const solidBoxes: THREE.Box3[] = [];
+  const addSolidBox = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number) => {
+    solidBoxes.push(
+      new THREE.Box3(
+        new THREE.Vector3(cx - sx * 0.5, cy - sy * 0.5, cz - sz * 0.5),
+        new THREE.Vector3(cx + sx * 0.5, cy + sy * 0.5, cz + sz * 0.5),
+      ),
+    );
+  };
   const usurperBanners: Array<{ root: THREE.Group; cloth: THREE.Mesh; baseY: number }> = [];
   const victoryStandards: Array<{ root: THREE.Group; cloth: THREE.Mesh }> = [];
   const behistunStandards: Array<{ root: THREE.Group; cloth: THREE.Mesh }> = [];
@@ -309,6 +319,7 @@ export function buildSikayauvatisWorld(
     const tower = new THREE.Mesh(new THREE.BoxGeometry(10.5, 16, 12), pal.limestone);
     tower.position.set(s * 12.2, 8, -124);
     scene.add(tower);
+    addSolidBox(s * 12.2, 8, -124, 10.5, 16, 12);
 
     // Battlement crenelations atop gate towers (where elevated archers stand!)
     const parapet = new THREE.Mesh(new THREE.BoxGeometry(10.8, 1.2, 0.8), pal.limestone);
@@ -319,18 +330,20 @@ export function buildSikayauvatisWorld(
     const perch = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.7, 3.6), pal.limestone);
     perch.position.set(s * 8.8, 5.85, -117.4);
     scene.add(perch);
-    const perchWall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.9, 0.45), pal.limestone);
-    perchWall.position.set(s * 8.8, 6.6, -115.8);
+    addSolidBox(s * 8.8, 5.85, -117.4, 4.6, 0.75, 3.6);
+    const perchWall = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.56, 0.42), pal.limestone);
+    perchWall.position.set(s * 8.8, 6.46, -115.8);
     scene.add(perchWall);
+    addSolidBox(s * 8.8, 6.46, -115.8, 4.6, 0.56, 0.42);
 
     // Persepolis Lion & Bull Reliefs mounted on the outer gatehouse facade!
     const lbPanel = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), lionBullMat);
     lbPanel.position.set(s * 12.2, 3.4, -117.92);
     scene.add(lbPanel);
 
-    // Gaumata dark usurper banner draped down gate tower
+    // Gaumata dark usurper banner draped down gate tower (mounted clearly forward of tower face so cloth never clips wall)
     const banner = createUsurperBanner(tx, pal, 2.2, 5.2);
-    banner.root.position.set(s * 12.2, 13.6, -117.85);
+    banner.root.position.set(s * 12.2, 13.6, -117.42);
     scene.add(banner.root);
     usurperBanners.push({ root: banner.root, cloth: banner.cloth, baseY: 13.6 });
   }
@@ -339,6 +352,7 @@ export function buildSikayauvatisWorld(
   const gateLintel = new THREE.Mesh(new THREE.BoxGeometry(15.2, 5.6, 11.4), pal.limestone);
   gateLintel.position.set(0, 10.6, -124);
   scene.add(gateLintel);
+  addSolidBox(0, 10.6, -124, 15.2, 5.6, 11.4);
   const faravaharGate = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), faravaharMat);
   faravaharGate.position.set(0, 10.6, -118.22);
   scene.add(faravaharGate);
@@ -351,14 +365,17 @@ export function buildSikayauvatisWorld(
     const wall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 15.5, 156), pal.limestone);
     wall.position.set(s * 16.4, 7.75, -210);
     scene.add(wall);
+    addSolidBox(s * 16.4, 7.75, -210, 2.4, 15.5, 156);
 
-    // Raised Stone Archer Galleries / Balconies at y = 5.4 along both flanks!
-    const balcony = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.7, 116), pal.limestone);
+    // Raised Stone Archer Galleries / Balconies at y = 5.4 along both flanks (solid overhead ceiling!)
+    const balcony = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.75, 116), pal.limestone);
     balcony.position.set(s * 13.8, 5.05, -210);
     scene.add(balcony);
-    const balParapet = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.0, 116), pal.limestone);
-    balParapet.position.set(s * 12.35, 5.85, -210);
+    addSolidBox(s * 13.8, 5.05, -210, 3.6, 0.9, 116);
+    const balParapet = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.68, 116), pal.limestone);
+    balParapet.position.set(s * 12.35, 5.7, -210);
     scene.add(balParapet);
+    addSolidBox(s * 12.35, 5.7, -210, 0.48, 0.68, 116);
 
     // Susa Immortals Glazed Friezes & Median Guard Stone Reliefs along the lower hall walls!
     for (let z = -152; z >= -260; z -= 36) {
@@ -390,6 +407,7 @@ export function buildSikayauvatisWorld(
     const beam = new THREE.Mesh(new THREE.BoxGeometry(28, 0.65, 1.1), pal.wood);
     beam.position.set(0, 12.8, z);
     scene.add(beam);
+    addSolidBox(0, 12.8, z, 28, 0.75, 1.2);
   }
 
   // Additional wall sconces in Act II for stealth extinguishing (both E and Bow Q!)
@@ -403,19 +421,21 @@ export function buildSikayauvatisWorld(
     const portalPillar = new THREE.Mesh(new THREE.BoxGeometry(10.6, 15.5, 4.8), pal.limestone);
     portalPillar.position.set(s * 12.2, 7.75, -284);
     scene.add(portalPillar);
+    addSolidBox(s * 12.2, 7.75, -284, 10.6, 15.5, 4.8);
 
     const lbSanctum = new THREE.Mesh(new THREE.PlaneGeometry(7.0, 3.5), lionBullMat);
     lbSanctum.position.set(s * 12.2, 3.0, -281.52);
     scene.add(lbSanctum);
 
     const ub = createUsurperBanner(tx, pal, 2.0, 4.8);
-    ub.root.position.set(s * 12.2, 12.2, -281.45);
+    ub.root.position.set(s * 12.2, 12.2, -281.02);
     scene.add(ub.root);
     usurperBanners.push({ root: ub.root, cloth: ub.cloth, baseY: 12.2 });
   }
   const sanctumLintel = new THREE.Mesh(new THREE.BoxGeometry(15, 5.2, 4.8), pal.limestone);
   sanctumLintel.position.set(0, 12.8, -284);
   scene.add(sanctumLintel);
+  addSolidBox(0, 12.8, -284, 15, 5.2, 4.8);
 
   // =========================================================================
   // 5. ACT III: SANCTUM OF GAUMATA THE MAGUS (z = -290 .. -408)
@@ -425,6 +445,7 @@ export function buildSikayauvatisWorld(
     const sw = new THREE.Mesh(new THREE.BoxGeometry(2.6, 18, 126), pal.limestone);
     sw.position.set(s * 18.2, 9, -348);
     scene.add(sw);
+    addSolidBox(s * 18.2, 9, -348, 2.6, 18, 126);
     const sFrieze = new THREE.Mesh(new THREE.PlaneGeometry(24, 4.4), immortalFriezeMat);
     sFrieze.position.set(s * 16.82, 3.0, -344);
     sFrieze.rotation.y = s === -1 ? Math.PI / 2 : -Math.PI / 2;
@@ -433,6 +454,7 @@ export function buildSikayauvatisWorld(
   const backWall = new THREE.Mesh(new THREE.BoxGeometry(39, 19, 3.2), pal.limestone);
   backWall.position.set(0, 9.5, -409);
   scene.add(backWall);
+  addSolidBox(0, 9.5, -409, 39, 19, 3.2);
 
   // Grand Carved Faravahar above the Stolen Throne
   const sanctumFaravahar = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 6.8), faravaharMat);
@@ -477,7 +499,7 @@ export function buildSikayauvatisWorld(
   // Boss Sanctum Banners (Usurper purple banners that drop on victory + Hidden Persian Derafsh Standards that rise!)
   for (const s of [-1, 1]) {
     const b = createUsurperBanner(tx, pal, 2.4, 6.2);
-    b.root.position.set(s * 7.6, 13.8, -407.1);
+    b.root.position.set(s * 7.6, 13.8, -406.75);
     scene.add(b.root);
     usurperBanners.push({ root: b.root, cloth: b.cloth, baseY: 13.8 });
 
@@ -558,6 +580,7 @@ export function buildSikayauvatisWorld(
   return {
     torches,
     obstacles,
+    solidBoxes,
     usurperBanners,
     victoryStandards,
     behistunStandards,

@@ -1410,9 +1410,10 @@ export class BabylonGameEngine {
 
     if (g.dead > 0) {
       g.dead += dt;
-      m.rotation.x = Math.min(PI / 2 - 0.08, g.dead * 3.4);
-      m.position.y = -Math.min(0.28, g.dead * 0.4);
-      if (g.dead > 6.5 && !g.isBoss) m.visible = false;
+      const fallP = Math.min(1, g.dead * 2.3);
+      m.rotation.x = fallP * (PI / 2 - 0.04);
+      m.position.y = fallP * (g.isBoss ? 0.28 : 0.22);
+      if (g.dead > 7.5 && !g.isBoss) m.visible = false;
       return;
     }
 
@@ -1738,8 +1739,10 @@ export class BabylonGameEngine {
 
       if (a.dead > 0) {
         a.dead += dt;
-        m.rotation.x = Math.min(PI / 2 - 0.08, a.dead * 3.2);
-        m.position.y = -Math.min(0.28, a.dead * 0.35);
+        const fallP = Math.min(1, a.dead * 2.2);
+        m.rotation.x = fallP * (PI / 2 - 0.04);
+        m.position.y = fallP * 0.22;
+        if (a.dead > 8.5) m.visible = false;
         continue;
       }
 
@@ -1867,13 +1870,24 @@ export class BabylonGameEngine {
     p.x += (Math.cos(p.yaw) * strafe - Math.sin(p.yaw) * forward) * speed * dt;
     p.z += (-Math.sin(p.yaw) * strafe - Math.cos(p.yaw) * forward) * speed * dt;
 
-    // Guard body pushout collision
+    // Guard & Ally body pushout collision (cannot walk through soldiers!)
     for (const g of this.guards) {
       if (g.dead > 0) continue;
       const dx = p.x - g.human.group.position.x;
       const dz = p.z - g.human.group.position.z;
       const d = Math.hypot(dx, dz);
-      const minD = g.isBoss ? 1.35 : 0.92;
+      const minD = g.isBoss ? 1.42 : 0.96;
+      if (d < minD && d > 0.001) {
+        p.x += (dx / d) * (minD - d);
+        p.z += (dz / d) * (minD - d);
+      }
+    }
+    for (const a of this.allies) {
+      if (a.dead > 0) continue;
+      const dx = p.x - a.human.group.position.x;
+      const dz = p.z - a.human.group.position.z;
+      const d = Math.hypot(dx, dz);
+      const minD = 0.78;
       if (d < minD && d > 0.001) {
         p.x += (dx / d) * (minD - d);
         p.z += (dz / d) * (minD - d);
@@ -2046,7 +2060,8 @@ export class BabylonGameEngine {
     this.activeCaptionTimer = 0;
 
     this.world.endingGroup.visible = true;
-    this.world.cylinderShowcase.visible = true;
+    this.world.cylinderShowcase.visible = false;
+    this.world.cyrus.cylinder.visible = true;
     this.alliesGroup.visible = false;
     this.guards.forEach((g) => {
       g.human.group.visible = false;
@@ -2114,6 +2129,10 @@ export class BabylonGameEngine {
     beamMat.opacity = 0.22 * smooth(clamp((et - 4) / 3.5, 0, 1));
     this.world.cyrusLight.intensity = 3.8 + Math.sin(t * 3.2) * 0.5;
 
+    // Cyrus raises the Cylinder; once the monumental floating showcase rises, hide the hand-held copy so only one exists
+    const showFloatingCyl = et >= 5.5;
+    this.world.cyrus.cylinder.visible = !showFloatingCyl;
+    this.world.cylinderShowcase.visible = showFloatingCyl;
     this.world.cylinderShowcase.rotation.y = t * 0.55;
     this.world.cylinderShowcase.position.y = 4.95 + Math.sin(t * 1.4) * 0.14;
     const cylScale = smooth(clamp((et - 5.5) / 2.5, 0, 1));
@@ -2248,8 +2267,8 @@ export class BabylonGameEngine {
       const orig = cloth.userData.origPos as Float32Array;
       for (let i = 0; i < posAttr.count; i++) {
         const u = (orig[i * 3] + 1.3) / 2.6;
-        posAttr.array[i * 3 + 2] = Math.sin(u * 5.2 - t * 5.0 + fIdx) * 0.28 * u;
-        posAttr.array[i * 3 + 1] = orig[i * 3 + 1] + Math.sin(u * 4.0 - t * 4.2) * 0.05 * u;
+        posAttr.array[i * 3 + 2] = Math.sin(u * 5.0 - t * 4.8 + fIdx) * 0.2 * u;
+        posAttr.array[i * 3 + 1] = orig[i * 3 + 1] + Math.sin(u * 4.0 - t * 4.2) * 0.04 * u;
       }
       posAttr.needsUpdate = true;
     }

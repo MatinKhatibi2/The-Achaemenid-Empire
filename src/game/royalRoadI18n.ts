@@ -95,7 +95,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       swapPrompt: '[E] Leap onto Fresh Relay Horse',
       hornBtn: 'HORN',
       jumpBtn: 'JUMP',
-      forkPrompt: 'LEFT: Storm Pass (Shorter · Weather & Rockfalls)  ·  RIGHT: Caravan Road (Heavy Bandit Ambush)',
+      forkPrompt: 'LEFT: Storm Pass (Dense Rockfalls & Cliff Archers)  ·  RIGHT: Caravan Road (Faster + Daric & Supplies · Mounted Raiders)',
       weather: {
         clear: 'CLEAR',
         sandstorm: 'SANDSTORM',
@@ -105,7 +105,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       branch: {
         main: 'ROYAL ROAD',
         weather: 'STORM PASS',
-        ambush: 'AMBUSH ROAD',
+        ambush: 'CARAVAN ROAD',
       },
       distanceLabel: 'TO SARDIS',
       sardisRemaining: 'm',
@@ -117,8 +117,8 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       checkpoint: 'CHAPARKHANEH REACHED',
       riderDown: 'RAIDER UNHORSED',
       headshot: 'MOUNTED DEADEYE',
-      forkWeather: 'STORM PASS — MANAGE STEED & ROCKFALLS',
-      forkAmbush: 'CARAVAN ROAD — HEAVY CAVALRY AMBUSH AHEAD',
+      forkWeather: 'STORM PASS — HEAVY LANDSLIDES & CLIFF ARCHERS!',
+      forkAmbush: 'IMPERIAL CARAVAN ROAD — FASTER PACE · +1 DARIC · +4 ARROWS · +18 HP!',
       horseWinded: 'STEED EXHAUSTED — EASE PACE OR SWAP AT CHAPARKHANEH!',
       obstacleCleared: 'CLEAN LEAP',
       sardisGateLocked: 'GATE OF SARDIS BARRED — DEFEAT THE REBEL CAPTAIN FIRST!',
@@ -145,7 +145,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       startSusa:
         'Hold [W] to spur your steed, release or press [S] to halt, [Shift] to gallop, [Space] to leap fallen trunks & boulders, [LMB] saber, [Q / RMB] Persian bow, and [F] Karna horn!',
       fork1Hint:
-        'A fork in the Royal Road ahead! Left climbs the shorter Storm Ridge (fierce crosswinds & rockslides); right follows the Caravan Road (heavy rebel cavalry ambushes).',
+        'A fork in the Royal Road ahead! Left climbs the treacherous Storm Pass (heavy landslides, cliff archers & storm fatigue); right takes the faster paved Imperial Caravan Road (bonus Daric, arrows & smoother gallop, patrolled by rebel cavalry).',
       chapar1Arrive:
         'Chaparkhaneh I ahead! Your horse is tiring—ride into the adobe courtyard and press [E] to leap onto a fresh Nisaean steed and refill your quiver!',
       zagrosStorm:
@@ -213,7 +213,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       swapPrompt: '[E] پرش روی اسب تازه‌نفس چاپارخانه',
       hornBtn: 'کرنا',
       jumpBtn: 'پرش',
-      forkPrompt: 'چپ: گردنۀ طوفانی (کوتاه‌تر · باد و ریزش سنگ)  ·  راست: جادۀ کاروانی (کمین سنگین راهزنان)',
+      forkPrompt: 'چپ: گردنۀ طوفانی (ریزش سنگ شدید، باد مخالف و تیرانداز صخره‌ای)  ·  راست: جادۀ کاروانی (سریع‌تر + ۱ دریک و تیر اضافه · سواران راهزن)',
       weather: {
         clear: 'آسمان صاف',
         sandstorm: 'طوفان شن',
@@ -222,8 +222,8 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       },
       branch: {
         main: 'راه شاهی',
-        weather: 'مسیر طوفانی',
-        ambush: 'کمین‌گاه راهزنان',
+        weather: 'گردنۀ طوفانی',
+        ambush: 'جادۀ کاروانی',
       },
       distanceLabel: 'تا سارد',
       sardisRemaining: 'متر',
@@ -235,8 +235,8 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       checkpoint: 'رسیدن به چاپارخانه',
       riderDown: 'راهزن از اسب افتاد',
       headshot: 'تیراندازی دقیق سواره',
-      forkWeather: 'مسیر طوفانی — مراقب نفس اسب و ریزش سنگ باشید',
-      forkAmbush: 'جادۀ کاروانی — آمادۀ کمین سنگین سواران شورشی باشید',
+      forkWeather: 'گردنۀ طوفانی — ریزش سنگ سنگین و کمین تیراندازان کوهستان!',
+      forkAmbush: 'جادۀ کاروانی شاهی — سرعت بیشتر · +۱ دریک · +۴ تیر · +۱۸ سلامتی!',
       horseWinded: 'اسب از نفس افتاد — سرعت را کم کنید یا در چاپارخانه تعویض کنید!',
       obstacleCleared: 'پرش بی‌نقص',
       sardisGateLocked: 'دروازۀ سارد بسته است — نخست سرکردۀ شورشیان را شکست دهید!',
@@ -263,7 +263,7 @@ export const ROYAL_ROAD_STRINGS: Record<Language, RoyalRoadStrings> = {
       startSusa:
         'با [W] بتازید و با رها کردن یا [S] اسب را متوقف کنید! [Shift] چهارنعل، [Space] پرش از روی تنۀ درخت و سنگ‌ها، [کلیک چپ] شمشیر، [Q / کلیک راست] کمان و [F] کرنا.',
       fork1Hint:
-        'دوراهی راه شاهی پیش روست! مسیر چپ گردنۀ کوتاه‌تر اما طوفانی با ریزش سنگ است؛ مسیر راست جادۀ هموارتر اما پر از کمین سنگین سواران شورشی است.',
+        'دوراهی راه شاهی پیش روست! مسیر چپ گردنۀ طوفانی با ریزش سنگ‌های پی‌درپی، افت نفس اسب و تیراندازان کوهستانی است؛ مسیر راست جادۀ هموارتر و سریع‌تر کاروانی با پاداش دریک و تیر اضافه است که سواران شورشی در آن گشت می‌زنند.',
       chapar1Arrive:
         'چاپارخانۀ نخست پیداست! اسبتان خسته شده—وارد حیاط خشتی شوید و با [E] روی اسب تازه‌نفس بپرید تا نفستان تازه و تیردانتان پر شود.',
       zagrosStorm:
