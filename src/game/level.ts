@@ -62,6 +62,8 @@ export interface BabylonWorld {
   cutters: ArticulatedHuman[];
   backgroundDuels: BackgroundDuel[];
   ambientMaterials: THREE.Material[];
+  circleColliders: Array<{ x: number; z: number; r: number }>;
+  boxColliders: Array<{ x: number; z: number; hx: number; hz: number }>;
 }
 
 function makeArchGeo(w: number, h: number, aw: number, ah: number, d: number): THREE.ExtrudeGeometry {
@@ -107,6 +109,8 @@ export function buildBabylonWorld(
   const flagCloths: THREE.Mesh[] = [];
   const surfaceTargets: THREE.Object3D[] = [];
   const ambientMaterials: THREE.Material[] = [];
+  const circleColliders: Array<{ x: number; z: number; r: number }> = [];
+  const boxColliders: Array<{ x: number; z: number; hx: number; hz: number }> = [];
 
   const addMesh = (
     geo: THREE.BufferGeometry,
@@ -509,6 +513,10 @@ export function buildBabylonWorld(
     lamR.position.set(6.4, 0, -249);
     lamR.rotation.y = PI / 2;
     scene.add(lamR);
+    boxColliders.push(
+      { x: -6.4, z: -249, hx: 1.32, hz: 3.05 },
+      { x: 6.4, z: -249, hx: 1.32, hz: 3.05 },
+    );
   }
 
   // =========================================================================
@@ -637,8 +645,9 @@ export function buildBabylonWorld(
     });
     // Transition pillars separating courtyard from throne hall
     addMesh(new THREE.BoxGeometry(5.5, 13, 2.4), mudWallMat, s * 13.5, 6.5, -402, { target: true });
+    boxColliders.push({ x: s * 13.5, z: -402, hx: 2.75, hz: 1.25 });
 
-    // Fluted Babylonian/Achaemenid Lotus-Capital Columns
+    // Fluted Babylonian/Achaemenid Lotus-Capital Columns (with solid physical colliders!)
     for (const cz of [-352, -366, -380, -394]) {
       addMesh(new THREE.CylinderGeometry(0.95, 1.1, 0.65, 14), pal.limestone, s * 8.6, 0.32, cz, {
         target: true,
@@ -649,6 +658,7 @@ export function buildBabylonWorld(
       });
       addMesh(new THREE.CylinderGeometry(1.18, 0.72, 0.9, 14), pal.gold, s * 8.6, 10.8, cz);
       addMesh(new THREE.BoxGeometry(2.4, 0.75, 2.4), pal.gold, s * 8.6, 11.45, cz);
+      circleColliders.push({ x: s * 8.6, z: cz, r: 1.12 });
     }
   }
 
@@ -691,6 +701,7 @@ export function buildBabylonWorld(
     [4.2, -439],
   ]) {
     addBrazier(bx, 2.5, bz, true);
+    circleColliders.push({ x: bx, z: bz, r: 0.45 });
   }
 
   // =========================================================================
@@ -962,5 +973,7 @@ export function buildBabylonWorld(
     cutters,
     backgroundDuels,
     ambientMaterials,
+    circleColliders,
+    boxColliders,
   };
 }

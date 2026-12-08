@@ -9,52 +9,73 @@ interface IndusMapCanvasProps {
 }
 
 // Pixel-aligned coordinates on the authentic 1280x960 Achaemenid Empire map (image_179b1f3c.png)
-// tracing Admiral Scylax of Caryanda's historic 518-515 BC maritime voyage:
-// Gandhara / Taxila -> down the Indus River -> Arabian Sea -> Strait of Hormuz -> Red Sea -> Egypt (Canopus)
-const SCYLAX_ROUTE: Array<[number, number]> = [
-  [1164, 488], // Gandhara / Peukelaa
-  [1188, 496], // Taxila
-  [1152, 548], // Upper Indus River
-  [1106, 616], // Lower Indus (Hindush)
-  [1078, 704], // Indus Delta (Patala)
-  [974, 728],  // Gedrosia Coast (Arabian Sea)
-  [850, 712],  // Strait of Hormuz / Oman Approach
-  [808, 822],  // Arabian Sea Southern Bend
-  [688, 902],  // Southern Arabia Coast
-  [526, 932],  // Bab-el-Mandeb Approach
-  [446, 860],  // Red Sea Entrance
-  [378, 742],  // Mid Red Sea
-  [316, 636],  // Upper Red Sea
-  [284, 592],  // Gulf of Suez
-  [256, 554],  // Nile Delta / Canopus (Egypt)
+// tracing Admiral Scylax of Caryanda's historic 518-515 BC maritime voyage strictly over water:
+// Leg 1: Taxila -> Indus River -> Indus Delta -> Arabian Sea -> Gulf of Oman -> offshore around Ras al-Hadd & Oman -> Gulf of Aden (exits southern frame toward Bab-el-Mandeb)
+// Leg 2: Re-enters southern frame inside the Red Sea -> Red Sea -> Gulf of Suez -> Darius's Canal -> Canopus (Egypt)
+const SCYLAX_LEG_1: Array<[number, number]> = [
+  [1188, 496], // Taxila (Gandhara)
+  [1164, 522], // Upper Indus River
+  [1152, 578], // Middle Indus River
+  [1124, 622], // Lower Indus (Hindush)
+  [1096, 668], // Lower Indus Valley
+  [1086, 720], // Indus Delta (Patala)
+  [1036, 728], // Gedrosia Coast (Arabian Sea)
+  [954, 718],  // Makran Coast
+  [884, 706],  // Gulf of Oman / Hormuz Approach
+  [914, 760],  // Ras al-Hadd (offshore east of Oman)
+  [898, 810],  // Arabian Sea (offshore Oman)
+  [856, 858],  // Arabian Sea (offshore Dhofar)
+  [782, 900],  // Arabian Sea (offshore Hadhramaut)
+  [698, 932],  // Gulf of Aden Approach
+  [602, 960],  // Gulf of Aden (exits frame toward Bab-el-Mandeb)
 ];
 
-const SEG_LENS: number[] = [];
-let TOTAL_LEN = 0;
-for (let i = 0; i < SCYLAX_ROUTE.length - 1; i++) {
-  const d = Math.hypot(
-    SCYLAX_ROUTE[i + 1][0] - SCYLAX_ROUTE[i][0],
-    SCYLAX_ROUTE[i + 1][1] - SCYLAX_ROUTE[i][1],
-  );
-  SEG_LENS.push(d);
-  TOTAL_LEN += d;
+const SCYLAX_LEG_2: Array<[number, number]> = [
+  [516, 960],  // Southern Red Sea (re-enters from Bab-el-Mandeb)
+  [502, 926],  // Lower Red Sea
+  [486, 896],  // Red Sea
+  [468, 864],  // Red Sea
+  [448, 832],  // Central-South Red Sea
+  [426, 796],  // Mid Red Sea
+  [408, 760],  // Mid Red Sea
+  [386, 722],  // Upper-Mid Red Sea
+  [364, 686],  // Northern Red Sea
+  [338, 650],  // Upper Red Sea
+  [318, 632],  // Gulf of Suez Entrance
+  [298, 608],  // Gulf of Suez (Head of Red Sea)
+  [268, 582],  // Darius's Nile-Red Sea Canal
+  [252, 560],  // Nile Delta / Canopus (Egypt)
+];
+
+function computeLegMetrics(pts: Array<[number, number]>) {
+  const segLens: number[] = [];
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+    segLens.push(d);
+    total += d;
+  }
+  const dAttr = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+  return { pts, segLens, total, dAttr };
 }
 
-const ROUTE_D = SCYLAX_ROUTE.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ');
+const LEG_1 = computeLegMetrics(SCYLAX_LEG_1);
+const LEG_2 = computeLegMetrics(SCYLAX_LEG_2);
+const TOTAL_LEN = LEG_1.total + LEG_2.total;
 
-function sampleScylaxPoint(progress: number): [number, number] {
-  let rem = TOTAL_LEN * Math.max(0, Math.min(1, progress));
-  for (let i = 0; i < SEG_LENS.length; i++) {
-    if (rem >= SEG_LENS[i]) {
-      rem -= SEG_LENS[i];
+function sampleLegPoint(leg: ReturnType<typeof computeLegMetrics>, dist: number): [number, number] {
+  let rem = Math.max(0, Math.min(leg.total, dist));
+  for (let i = 0; i < leg.segLens.length; i++) {
+    if (rem >= leg.segLens[i]) {
+      rem -= leg.segLens[i];
     } else {
-      const f = SEG_LENS[i] > 0 ? rem / SEG_LENS[i] : 0;
-      const [x0, y0] = SCYLAX_ROUTE[i];
-      const [x1, y1] = SCYLAX_ROUTE[i + 1];
+      const f = leg.segLens[i] > 0 ? rem / leg.segLens[i] : 0;
+      const [x0, y0] = leg.pts[i];
+      const [x1, y1] = leg.pts[i + 1];
       return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
     }
   }
-  return SCYLAX_ROUTE[SCYLAX_ROUTE.length - 1];
+  return leg.pts[leg.pts.length - 1];
 }
 
 export const IndusMapCanvas: React.FC<IndusMapCanvasProps> = ({ visible, mapTime, language }) => {
@@ -63,16 +84,21 @@ export const IndusMapCanvas: React.FC<IndusMapCanvasProps> = ({ visible, mapTime
   const str = INDUS_STRINGS[language];
   const isFa = language === 'fa';
   const progress = Math.max(0, Math.min(1, (mapTime - 0.15) / 5.6));
-  const drawnLen = TOTAL_LEN * progress;
-  const [curX, curY] = sampleScylaxPoint(progress);
+  const drawnTotal = TOTAL_LEN * progress;
+  const drawn1 = Math.min(LEG_1.total, drawnTotal);
+  const drawn2 = Math.max(0, drawnTotal - LEG_1.total);
+  const [curX, curY] =
+    drawnTotal <= LEG_1.total
+      ? sampleLegPoint(LEG_1, drawn1)
+      : sampleLegPoint(LEG_2, drawn2);
   const pulseR = 13 + Math.sin(mapTime * 9) * 3.5;
 
   const ports: Array<{ pt: [number, number]; tReq: number; isEndpoint?: boolean; labelEn: string; labelFa: string }> = [
-    { pt: SCYLAX_ROUTE[1], tReq: 0.0, isEndpoint: true, labelEn: 'Taxila', labelFa: 'تاکسیلا' },
-    { pt: SCYLAX_ROUTE[4], tReq: 0.2, labelEn: 'Indus Delta', labelFa: 'دلتای سند' },
-    { pt: SCYLAX_ROUTE[6], tReq: 0.42, labelEn: 'Hormuz', labelFa: 'تنگۀ هرمز' },
-    { pt: SCYLAX_ROUTE[10], tReq: 0.72, labelEn: 'Red Sea', labelFa: 'دریای سرخ' },
-    { pt: SCYLAX_ROUTE[SCYLAX_ROUTE.length - 1], tReq: 0.96, isEndpoint: true, labelEn: 'Canopus (Egypt)', labelFa: 'کانوپوس (مصر)' },
+    { pt: SCYLAX_LEG_1[0], tReq: 0.0, isEndpoint: true, labelEn: 'Taxila', labelFa: 'تاکسیلا' },
+    { pt: SCYLAX_LEG_1[5], tReq: 0.16, labelEn: 'Indus Delta', labelFa: 'دلتای سند' },
+    { pt: SCYLAX_LEG_1[8], tReq: 0.34, labelEn: 'Gulf of Oman', labelFa: 'دریای عمان' },
+    { pt: SCYLAX_LEG_2[5], tReq: 0.78, labelEn: 'Red Sea', labelFa: 'دریای سرخ' },
+    { pt: SCYLAX_LEG_2[SCYLAX_LEG_2.length - 1], tReq: 0.96, isEndpoint: true, labelEn: 'Canopus (Egypt)', labelFa: 'کانوپوس (مصر)' },
   ];
 
   return (
@@ -101,27 +127,53 @@ export const IndusMapCanvas: React.FC<IndusMapCanvasProps> = ({ visible, mapTime
             </filter>
           </defs>
 
-          {/* Animated glowing maritime expedition route from Indus to Egypt */}
-          {progress > 0.005 && (
+          {/* Leg 1: Indus River -> Arabian Sea -> offshore Oman -> Gulf of Aden (strictly over water) */}
+          {drawn1 > 2 && (
             <>
               <path
-                d={ROUTE_D}
+                d={LEG_1.dAttr}
                 fill="none"
                 stroke="#0f5f76"
                 strokeWidth="11"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeDasharray={`${drawnLen} ${TOTAL_LEN + 40}`}
+                strokeDasharray={`${drawn1} ${LEG_1.total + 40}`}
                 opacity="0.56"
               />
               <path
-                d={ROUTE_D}
+                d={LEG_1.dAttr}
                 fill="none"
                 stroke="#fde068"
                 strokeWidth="5.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeDasharray={`${drawnLen} ${TOTAL_LEN + 40}`}
+                strokeDasharray={`${drawn1} ${LEG_1.total + 40}`}
+                filter="url(#scylaxGlow)"
+              />
+            </>
+          )}
+
+          {/* Leg 2: Enters Red Sea from Bab-el-Mandeb -> Red Sea -> Suez -> Egypt (never crosses Arabia) */}
+          {drawn2 > 2 && (
+            <>
+              <path
+                d={LEG_2.dAttr}
+                fill="none"
+                stroke="#0f5f76"
+                strokeWidth="11"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={`${drawn2} ${LEG_2.total + 40}`}
+                opacity="0.56"
+              />
+              <path
+                d={LEG_2.dAttr}
+                fill="none"
+                stroke="#fde068"
+                strokeWidth="5.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray={`${drawn2} ${LEG_2.total + 40}`}
                 filter="url(#scylaxGlow)"
               />
             </>

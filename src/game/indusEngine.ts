@@ -37,6 +37,10 @@ interface IndianSoldier {
   walkPhase: number;
   hitFlash: number;
   damage: number;
+  fallingFromTower?: boolean;
+  fallVx?: number;
+  fallVy?: number;
+  fallVz?: number;
 }
 
 interface WarElephantEntity {
@@ -1169,10 +1173,18 @@ export class IndusGameEngine {
     this.showCallout(INDUS_STRINGS[this.language].callouts.towerCollapsed, 2500);
     this.setHitMarker('guardBreak');
 
-    // Eliminate archers perched on this tower
+    // Eliminate and send all archers perched on this collapsing tower tumbling down to the ground!
     for (const s of this.soldiers) {
-      if (s.alive && s.towerId === tw.id) {
-        this.damageSoldier(s, 999, true);
+      if (s.towerId === tw.id) {
+        if (s.alive) {
+          this.damageSoldier(s, 999, true);
+        }
+        if (s.rig.root.visible) {
+          s.fallingFromTower = true;
+          s.fallVx = tw.fallDirX * (2.4 + Math.random() * 1.4);
+          s.fallVy = 1.4 + Math.random() * 1.2;
+          s.fallVz = tw.fallDirZ * (2.4 + Math.random() * 1.4);
+        }
       }
     }
 
@@ -2076,8 +2088,25 @@ export class IndusGameEngine {
       if (!s.alive) {
         s.deathT += dt;
         const fallP = Math.min(1, s.deathT * 2.4);
-        s.rig.root.rotation.x = -fallP * (Math.PI / 2 - 0.04);
-        s.rig.root.position.y = s.y + fallP * 0.22;
+        if (s.fallingFromTower) {
+          s.fallVy = (s.fallVy ?? 0) - 16.5 * dt;
+          s.x += (s.fallVx ?? 0) * dt;
+          s.z += (s.fallVz ?? 0) * dt;
+          s.y += s.fallVy * dt;
+          const groundY = this.level.getGroundYAt(s.z);
+          if (s.y <= groundY) {
+            s.y = groundY;
+            s.fallingFromTower = false;
+            s.fallVx = 0;
+            s.fallVy = 0;
+            s.fallVz = 0;
+          }
+          s.rig.root.position.set(s.x, s.y + fallP * 0.22, s.z);
+          s.rig.root.rotation.x = -fallP * (Math.PI / 2 - 0.04);
+        } else {
+          s.rig.root.rotation.x = -fallP * (Math.PI / 2 - 0.04);
+          s.rig.root.position.y = s.y + fallP * 0.22;
+        }
         if (s.deathT > 9.5) {
           s.rig.root.visible = false;
         }

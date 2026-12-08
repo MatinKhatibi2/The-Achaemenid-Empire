@@ -1388,6 +1388,54 @@ export class BabylonGameEngine {
     }
   }
 
+  private resolveWorldObstacles(x: number, z: number, radius: number): [number, number] {
+    let rx = x;
+    let rz = z;
+    // Solid cylindrical pillars, Palace of Nebuchadnezzar columns & standing braziers
+    for (const c of this.world.circleColliders) {
+      const dx = rx - c.x;
+      const dz = rz - c.z;
+      const minD = c.r + radius;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < minD * minD) {
+        if (dSq > 0.00001) {
+          const d = Math.sqrt(dSq);
+          rx = c.x + (dx / d) * minD;
+          rz = c.z + (dz / d) * minD;
+        } else {
+          rx = c.x + minD;
+        }
+      }
+    }
+    // Solid box obstacles (Palace transition piers & Ishtar Gate Lamassu plinths)
+    for (const b of this.world.boxColliders) {
+      const closestX = clamp(rx, b.x - b.hx, b.x + b.hx);
+      const closestZ = clamp(rz, b.z - b.hz, b.z + b.hz);
+      const dx = rx - closestX;
+      const dz = rz - closestZ;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < radius * radius) {
+        if (dSq > 0.00001) {
+          const d = Math.sqrt(dSq);
+          rx = closestX + (dx / d) * radius;
+          rz = closestZ + (dz / d) * radius;
+        } else {
+          // Center inside box: push out along shallowest axis
+          const penX = b.hx - Math.abs(rx - b.x);
+          const penZ = b.hz - Math.abs(rz - b.z);
+          if (penX < penZ) {
+            rx = b.x + (rx >= b.x ? b.hx + radius : -(b.hx + radius));
+          } else {
+            rz = b.z + (rz >= b.z ? b.hz + radius : -(b.hz + radius));
+          }
+        }
+      }
+    }
+    const bnd = Math.max(2.2, getCorridorBound(rz) - Math.min(radius, 0.9));
+    rx = clamp(rx, -bnd, bnd);
+    return [rx, rz];
+  }
+
   private updateGuard(g: GuardEntity, dt: number, t: number, sneaking: boolean, sprinting: boolean): void {
     const h = g.human;
     const m = h.group;
@@ -1561,17 +1609,41 @@ export class BabylonGameEngine {
           // Drop guard briefly during recovery so player can punish!
           g.guarding = false;
         }
-        m.position.x = clamp(m.position.x, -8.5, 8.5);
-        m.position.z = clamp(m.position.z, -434, -403);
+        m.position.z = clamp(m.position.z, -434, 4);
+        const [bx, bz] = this.resolveWorldObstacles(m.position.x, m.position.z, 0.85);
+        m.position.x = bx;
+        m.position.z = bz;
         return;
       }
 
-      // Boss movement & attack decision
-      m.rotation.y = Math.atan2(dx, dz);
+      // Boss movement & attack decision — Belshazzar can freely pursue Cyrus out of the Throne Room and Palace!
+      let goalX = this.player.x;
+      let goalZ = this.player.z;
+      // Smoothly funnel Belshazzar through narrow arches if player retreated past a doorway
+      const arches: Array<{ z: number; halfW: number }> = [
+        { z: -401, halfW: 8.2 },
+        { z: -340, halfW: 5.5 },
+        { z: -263, halfW: 2.8 },
+      ];
+      for (const arch of arches) {
+        const across =
+          (m.position.z < arch.z - 2 && this.player.z > arch.z + 1) ||
+          (m.position.z > arch.z + 2 && this.player.z < arch.z - 1);
+        if (across && Math.abs(m.position.x) > arch.halfW) {
+          goalX = clamp(this.player.x, -arch.halfW * 0.65, arch.halfW * 0.65);
+          goalZ = arch.z;
+          break;
+        }
+      }
+      const gdx = goalX - m.position.x;
+      const gdz = goalZ - m.position.z;
+      const gDist = Math.hypot(gdx, gdz) || 1;
+      m.rotation.y = Math.atan2(gdx, gdz);
+
       const speed = g.bossPhase === 3 ? 5.2 : g.bossPhase === 2 ? 4.7 : 4.2;
       if (dist > 2.6) {
-        m.position.x += (dx / dist) * speed * dt;
-        m.position.z += (dz / dist) * speed * dt;
+        m.position.x += (gdx / gDist) * speed * dt;
+        m.position.z += (gdz / gDist) * speed * dt;
         const walk = Math.sin(t * 7.5 + g.phase);
         h.leftLeg.rotation.x = walk * 0.5;
         h.rightLeg.rotation.x = -walk * 0.5;
@@ -1599,8 +1671,8 @@ export class BabylonGameEngine {
           g.windupType = 'charge';
           g.windupMax = 0.62;
           g.windup = g.windupMax;
-          g.chargeDirX = dx / dist;
-          g.chargeDirZ = dz / dist;
+          g.chargeDirX = gdx / gDist;
+          g.chargeDirZ = gdz / gDist;
         } else if (dist < 4.0) {
           g.windupType = 'cleave';
           g.windupMax = 0.72;
@@ -1608,8 +1680,10 @@ export class BabylonGameEngine {
         }
       }
 
-      m.position.x = clamp(m.position.x, -8.6, 8.6);
-      m.position.z = clamp(m.position.z, -434, -403);
+      m.position.z = clamp(m.position.z, -434, 4);
+      const [bx, bz] = this.resolveWorldObstacles(m.position.x, m.position.z, 0.85);
+      m.position.x = bx;
+      m.position.z = bz;
       return;
     }
 
@@ -1691,8 +1765,23 @@ export class BabylonGameEngine {
       }
     }
 
-    const bound = getCorridorBound(m.position.z) - 0.9;
-    m.position.x = clamp(m.position.x, -bound, bound);
+    // Keep living guards separated from each other and solid against Palace columns & statues
+    for (const other of this.guards) {
+      if (other === g || other.dead > 0) continue;
+      const odx = m.position.x - other.human.group.position.x;
+      const odz = m.position.z - other.human.group.position.z;
+      const minD = other.isBoss ? 1.2 : 0.85;
+      const odSq = odx * odx + odz * odz;
+      if (odSq < minD * minD && odSq > 0.0001) {
+        const od = Math.sqrt(odSq);
+        m.position.x += (odx / od) * (minD - od) * 0.5;
+        m.position.z += (odz / od) * (minD - od) * 0.5;
+      }
+    }
+    m.position.z = clamp(m.position.z, -434, 4);
+    const [gx, gz] = this.resolveWorldObstacles(m.position.x, m.position.z, 0.56);
+    m.position.x = gx;
+    m.position.z = gz;
   }
 
   private damageAlly(ally: AllyEntity, dmg: number): void {
@@ -1796,6 +1885,9 @@ export class BabylonGameEngine {
       } else {
         m.rotation.y = PI;
       }
+      const [ax, az] = this.resolveWorldObstacles(m.position.x, m.position.z, 0.52);
+      m.position.x = ax;
+      m.position.z = az;
 
       const isWalking = moveDist > 0.25 || playerMoving || fighting;
       const walk = isWalking ? Math.sin(t * 8 + a.phase) : 0;
@@ -1894,9 +1986,10 @@ export class BabylonGameEngine {
       }
     }
 
-    const bnd = getCorridorBound(p.z);
-    p.x = clamp(p.x, -bnd, bnd);
     p.z = clamp(p.z, -434.5, 6);
+    const [px, pz] = this.resolveWorldObstacles(p.x, p.z, 0.58);
+    p.x = px;
+    p.z = clamp(pz, -434.5, 6);
 
     // Smooth FOV widening on Sprint / Gallop + Head bob + Footsteps
     const targetFov = sprinting ? 79 : sneaking ? 66 : mounted ? 73 : 70;

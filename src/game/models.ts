@@ -651,9 +651,10 @@ export function createCyrusHero(pal: MaterialPalette): {
 
   // Barrel-shaped Cyrus Cylinder: cuneiform ONLY on the curved barrel wall, plain baked clay on both end bases
   const plainClayMat = new THREE.MeshStandardMaterial({
-    color: 0xb99463,
-    roughness: 0.9,
+    color: 0x9b6b42,
+    roughness: 0.92,
     metalness: 0.02,
+    side: THREE.DoubleSide,
   });
   const handCylGroup = new THREE.Group();
   handCylGroup.position.set(0, -1.04, 0);
@@ -691,6 +692,52 @@ export function createCyrusHero(pal: MaterialPalette): {
 }
 
 /**
+ * Procedural plain uninscribed baked-clay texture for the two circular ends of the Cyrus Cylinder
+ * (subtle terracotta wheel/clay grain & natural kiln shading — zero cuneiform!)
+ */
+function createPlainClayCapTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const grad = ctx.createRadialGradient(122, 122, 12, 128, 128, 128);
+  grad.addColorStop(0, '#8d5d38');
+  grad.addColorStop(0.55, '#7e5231');
+  grad.addColorStop(0.86, '#9e7047');
+  grad.addColorStop(1, '#c9a473');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle kiln-baked clay mineral grain & faint pottery smoothing arcs (no text)
+  let seed = 4219;
+  const nextRand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 650; i++) {
+    const x = nextRand() * 256;
+    const y = nextRand() * 256;
+    const r = 0.7 + nextRand() * 2.1;
+    ctx.fillStyle = nextRand() > 0.5 ? 'rgba(62,36,18,0.12)' : 'rgba(220,185,135,0.11)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(58,34,16,0.12)';
+  ctx.lineWidth = 2;
+  for (let rad = 26; rad < 118; rad += 22) {
+    ctx.beginPath();
+    ctx.arc(128, 128, rad, 0.2, TAU - 0.5);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
  * High-detail monumental rotating Cyrus Cylinder for the Victory Proclamation sequence
  */
 export function createCyrusCylinderShowcase(pal: MaterialPalette): THREE.Group {
@@ -709,22 +756,40 @@ export function createCyrusCylinderShowcase(pal: MaterialPalette): THREE.Group {
   const barrelGeo = new THREE.LatheGeometry(barrelPts, 40);
   cylGroup.add(new THREE.Mesh(barrelGeo, pal.clayCylinder));
 
-  // Both circular end bases are plain uninscribed baked clay (historically accurate!)
+  // Both circular end bases are solid, flat, plain uninscribed baked clay (matching the real artifact!)
+  const plainClayCapTex = createPlainClayCapTexture();
   const plainClayEndMat = new THREE.MeshStandardMaterial({
-    color: 0xb99463,
-    roughness: 0.9,
+    map: plainClayCapTex,
+    roughness: 0.92,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
+  const rimClayMat = new THREE.MeshStandardMaterial({
+    color: 0xc29b68,
+    roughness: 0.88,
     metalness: 0.02,
   });
-  const capPts = [
-    new THREE.Vector2(0.001, 0.92),
-    new THREE.Vector2(0.22, 0.912),
-    new THREE.Vector2(0.34, 0.9),
-  ];
-  const topCapGeo = new THREE.LatheGeometry(capPts, 40);
-  const topCap = new THREE.Mesh(topCapGeo, plainClayEndMat);
-  const botCap = new THREE.Mesh(topCapGeo, plainClayEndMat);
-  botCap.scale.y = -1;
-  cylGroup.add(topCap, botCap);
+
+  const capGeo = new THREE.CircleGeometry(0.341, 40);
+  const topCap = new THREE.Mesh(capGeo, plainClayEndMat);
+  topCap.position.y = 0.901;
+  topCap.rotation.x = -PI / 2;
+
+  const botCap = new THREE.Mesh(capGeo, plainClayEndMat);
+  botCap.position.y = -0.901;
+  botCap.rotation.x = PI / 2;
+
+  // Subtle rounded baked-clay edge lip seamlessly joining the inscribed barrel to the flat clay ends
+  const rimGeo = new THREE.TorusGeometry(0.34, 0.014, 10, 40);
+  const topRim = new THREE.Mesh(rimGeo, rimClayMat);
+  topRim.position.y = 0.9;
+  topRim.rotation.x = PI / 2;
+
+  const botRim = new THREE.Mesh(rimGeo, rimClayMat);
+  botRim.position.y = -0.9;
+  botRim.rotation.x = PI / 2;
+
+  cylGroup.add(topCap, botCap, topRim, botRim);
 
   g.add(cylGroup);
 
